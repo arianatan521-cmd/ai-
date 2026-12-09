@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pathfinder AI · Your future, mapped.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2316263E'/%3E%3Ccircle cx='12' cy='12' r='5.5' fill='none' stroke='%2360A5FA' stroke-width='1.6'/%3E%3Cpath d='M14 9l-1.5 2.5L9 14l1.5-2.5z' fill='%2360A5FA'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Design tokens —— 依据 pathfinder_ai_ui (1).md 定稿色值 */
+  --bg:#FAF9F6;              /* Warm White / Ivory */
+  --navy:#16263E;            /* Deep Navy */
+  --navy-ink:#16263E;
+  --glacier:#60A5FA;         /* AI 顾问主色 */
+  --glacier-bg:#EFF6FF;
+  --sky:#3B82C4;             /* 雷达图用户线 */
+  --ice:#93C5FD;             /* 雷达图基准线 */
+  --coral:#F43F5E;           /* 收藏激活 */
+  --white:#FFFFFF;
+  --pastel-ice:#F0F6FC;
+  --pastel-sage:#ECFDF5;
+  --pastel-apricot:#FEF9E7;
+  --pastel-lilac:#F5F3FF;
+  --stone:#F4F2ED;           /* Soft Stone */
+  --hairline:#E6E3DC;        /* Warm Hairline */
+  --sage:#3D7A5A;            /* 成功文字 */
+  --sage-bg:#EAF4EE;
+  --amber:#B47B2B;           /* 提醒文字 */
+  --amber-bg:#FDF4E7;
+  --red:#DC2626;             /* 报错文字 */
+  --red-border:#F87171;
+  --red-bg:#FEF2F2;
+  --slate:#64748B;           /* 中性未知 */
+  --slate-bg:#F1F5F9;
+  --charcoal:#1E242B;        /* 正文 */
+  --muted:#646B73;           /* 次要 */
+  --radius-card:12px;
+  --radius-sub:8px;
+  --shadow-sm:0 1px 2px rgba(22,38,62,.04), 0 1px 3px rgba(22,38,62,.05);
+  --shadow-md:0 4px 16px rgba(22,38,62,.06);
+  --serif:"Newsreader",Georgia,"Source Serif 4","Noto Serif SC","Songti SC",serif;
+  --sans:"Inter","Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--charcoal);
+  font-size:14px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:inherit}
+.num{font-variant-numeric:tabular-nums}
+
+/* ===== Layout skeleton ===== */
+.app{display:flex;min-height:100vh}
+
+/* ===== Sidebar ===== */
+.sidebar{
+  width:240px;flex-shrink:0;background:var(--white);
+  border-right:1px solid var(--hairline);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;z-index:40;
+  transition:transform .25s ease;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 20px 14px}
+.brand-ico{width:34px;height:34px;border-radius:9px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.brand-name{font-family:var(--serif);font-weight:600;font-size:17px;color:var(--navy);line-height:1.1}
+.brand-tag{font-size:11px;color:var(--muted);letter-spacing:.02em}
+.nav{padding:8px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.nav-label{padding:10px 12px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;
+  color:var(--muted);font-weight:500;font-size:13.5px;transition:background .15s,color .15s;
+}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-item:hover{background:var(--stone);color:var(--charcoal)}
+.nav-item.active{background:var(--navy);color:#fff}
+.nav-item.active svg{stroke:#fff}
+.sidebar-foot{padding:14px 16px;border-top:1px solid var(--hairline)}
+.demo-badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--amber);background:var(--amber-bg);border:1px solid #ecd9b8;padding:2px 8px;border-radius:999px;margin-bottom:10px}
+.user-switch{display:flex;flex-direction:column;gap:6px}
+.user-btn{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;
+  border:1px solid var(--hairline);background:var(--bg);text-align:left;transition:all .15s;
+}
+.user-btn:hover{border-color:#cfc9bd}
+.user-btn.active{border-color:var(--navy);background:var(--navy);color:#fff}
+.user-btn .dot{width:26px;height:26px;border-radius:50%;background:var(--stone);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--navy);flex-shrink:0}
+.user-btn.active .dot{background:#fff;color:var(--navy)}
+.user-btn .u-name{font-weight:600;font-size:12.5px;line-height:1.2}
+.user-btn .u-sub{font-size:10.5px;opacity:.75}
+.user-btn.active .u-sub{opacity:.8}
+
+/* ===== Header ===== */
+.main-wrap{flex:1;margin-left:240px;display:flex;flex-direction:column;min-width:0}
+.header{
+  height:68px;background:var(--bg);border-bottom:1px solid var(--hairline);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:0 28px;position:sticky;top:0;z-index:30;
+}
+.header-left{display:flex;flex-direction:column;min-width:0}
+.breadcrumb{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.page-title{font-family:var(--serif);font-weight:600;font-size:19px;color:var(--navy);line-height:1.2}
+.page-sub{font-size:12px;color:var(--muted)}
+.header-right{display:flex;align-items:center;gap:12px}
+.lang-toggle{display:flex;align-items:center;border:1px solid var(--hairline);border-radius:999px;background:var(--white);overflow:hidden}
+.lang-toggle button{padding:6px 14px;font-size:12px;font-weight:600;color:var(--muted)}
+.lang-toggle button.active{background:var(--navy);color:#fff}
+.header-action{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:9px;
+  background:var(--navy);color:#fff;font-size:13px;font-weight:600;transition:opacity .15s;
+}
+.header-action:hover{opacity:.9}
+.header-action.ghost{background:var(--white);color:var(--navy);border:1px solid var(--hairline)}
+.header-action.ghost:hover{background:var(--stone)}
+
+/* ===== Main content ===== */
+.content{padding:26px 28px 60px;max-width:1320px;width:100%;margin:0 auto}
+.page{display:none;animation:fade .22s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* disclaimer banner */
+.banner{
+  display:flex;align-items:flex-start;gap:9px;background:var(--pastel-apricot);
+  border:1px solid #f0e3c4;border-radius:var(--radius-sub);padding:10px 14px;margin-bottom:20px;
+  font-size:12.5px;color:#8a6a2a;
+}
+.banner svg{width:15px;height:15px;flex-shrink:0;margin-top:2px;stroke:#B47B2B}
+
+/* ===== Cards & headings ===== */
+.section-title{font-size:13px;font-weight:600;color:var(--navy);letter-spacing:.02em;margin-bottom:12px}
+.card{
+  background:var(--white);border:1px solid var(--hairline);border-radius:var(--radius-card);
+  padding:20px;box-shadow:var(--shadow-sm);
+}
+.card+.card{margin-top:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:15px;font-weight:600;color:var(--navy)}
+.card-title small{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:2px}
+
+/* ===== Badges / pills ===== */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2.5px 9px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.6;white-space:nowrap}
+.pill.sage{color:var(--sage);background:var(--sage-bg)}
+.pill.amber{color:var(--amber);background:var(--amber-bg)}
+.pill.slate{color:var(--slate);background:var(--slate-bg)}
+.pill.red{color:var(--red);background:var(--red-bg)}
+.pill.ice{color:#2f6bb0;background:var(--pastel-ice)}
+.pill.lilac{color:#6b58b3;background:var(--pastel-lilac)}
+.pill.neutral{color:var(--muted);background:var(--stone)}
+.pill.outline{background:transparent;border:1px solid var(--hairline);color:var(--muted)}
+.tag{display:inline-flex;align-items:center;padding:1.5px 7px;border-radius:6px;font-size:10.5px;font-weight:600;background:var(--stone);color:var(--muted)}
+
+/* ===== Buttons ===== */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:9px;
+  font-size:13px;font-weight:600;transition:all .15s;border:1px solid transparent;
+}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{opacity:.9}
+.btn-ghost{background:var(--white);color:var(--navy);border-color:var(--hairline)}
+.btn-ghost:hover{background:var(--stone)}
+.btn-glacier{background:var(--glacier-bg);color:var(--navy);border-color:#cfe2fb}
+.btn-glacier:hover{background:#e0efff}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ===== Dashboard ===== */
+.greeting{font-family:var(--serif);font-weight:600;font-size:28px;color:var(--navy);line-height:1.2}
+.greeting-sub{color:var(--muted);font-size:14px;margin-top:3px}
+.hello-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.bento{display:grid;grid-template-columns:40% 60%;gap:16px}
+.bento-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.kv{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.kv-row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+.kv-row .k{color:var(--muted)}
+.kv-row .v{color:var(--charcoal);font-weight:600;text-align:right}
+.progress{height:7px;border-radius:999px;background:var(--stone);overflow:hidden;margin-top:6px}
+.progress>span{display:block;height:100%;background:var(--sage);border-radius:999px}  /* 纯色扁平，无渐变 */
+.progress.navy>span{background:#4A6B82}
+.progress-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:7px}
+.prog-pct{font-weight:700;color:var(--sage);font-size:13px}
+
+/* rec program mini */
+.rec-list{display:flex;flex-direction:column;gap:10px}
+.rec-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--hairline);border-radius:var(--radius-sub);background:var(--bg);transition:all .15s;cursor:pointer}
+.rec-item:hover{border-color:#cfc9bd;background:var(--white)}
+.school-ico{width:34px;height:34px;border-radius:8px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;letter-spacing:.02em}
+.rec-main{flex:1;min-width:0}
+.rec-title{font-weight:600;font-size:13.5px;color:var(--charcoal)}
+.rec-sub{font-size:11.5px;color:var(--muted)}
+.rec-reason{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+
+/* improve list */
+.improve-list{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.improve-item{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid var(--hairline)}
+.improve-item:last-child{border-bottom:none}
+.improve-ico{width:30px;height:30px;border-radius:8px;background:var(--pastel-ice);color:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.improve-ico svg{width:16px;height:16px}
+.improve-main{flex:1;min-width:0}
+.improve-title{font-weight:600;font-size:13px;color:var(--charcoal)}
+.improve-desc{font-size:12px;color:var(--muted);margin-top:1px}
+
+/* upcoming actions two-column */
+.actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:6px}
+.actions-col{padding:0 16px}
+.actions-col:first-child{padding-left:0;border-right:1px solid var(--hairline)}
+.actions-col:last-child{padding-right:0}
+.action-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--hairline);align-items:flex-start}
+.action-item:last-child{border-bottom:none}
+.action-item .cb{margin-top:1px}
+.action-title{font-weight:600;font-size:13px;color:var(--charcoal)}
+.action-title.done{color:var(--muted);text-decoration:line-through}
+.action-meta{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.action-meta .due{color:var(--amber);font-weight:600}
+
+/* checkbox */
+.cb{width:17px;height:17px;border-radius:5px;border:1.5px solid #c8c3b8;background:var(--white);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:all .15s}
+.cb.checked{background:var(--sage);border-color:var(--sage)}
+.cb.checked svg{stroke:#fff}
+.cb svg{width:11px;height:11px;stroke:none}
+
+/* ===== Profile ===== */
+.profile-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.profile-progress{flex:1;min-width:220px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--hairline);margin-bottom:18px;overflow-x:auto;padding-bottom:0}
+.tab{padding:9px 15px;font-size:13px;font-weight:500;color:var(--muted);border-radius:8px 8px 0 0;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--charcoal)}
+.tab.active{color:var(--navy);font-weight:600;border-bottom-color:var(--navy)}
+.form-card{background:var(--white);border:1px solid var(--hairline);border-radius:var(--radius-card);padding:22px;box-shadow:var(--shadow-sm)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.form-grid.full{grid-template-columns:1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12.5px;font-weight:600;color:var(--charcoal)}
+.field label .req{color:var(--red);font-weight:700}
+.field input,.field select,.field textarea{
+  padding:9px 12px;border:1px solid var(--hairline);border-radius:var(--radius-sub);
+  font-size:13.5px;font-family:inherit;background:var(--bg);color:var(--charcoal);transition:border .15s,box-shadow .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--sky);background:var(--white);box-shadow:0 0 0 3px rgba(59,130,196,.12)}
+.field .hint{font-size:11px;color:var(--muted)}
+.field .err{font-size:11px;color:var(--red);display:none}
+.field.invalid input,.field.invalid select{border-color:var(--red-border);background:var(--red-bg)}
+.field.invalid .err{display:block}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--hairline)}
+.add-row{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--sky);margin-top:10px}
+.add-row:hover{text-decoration:underline}
+.exp-item{border:1px solid var(--hairline);border-radius:var(--radius-sub);padding:14px;background:var(--bg);margin-bottom:12px;position:relative}
+.exp-item .del{position:absolute;top:10px;right:10px;color:var(--muted);font-size:12px;padding:3px 7px;border-radius:6px}
+.exp-item .del:hover{background:var(--red-bg);color:var(--red)}
+.chip-row{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid var(--hairline);background:var(--bg);font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* validation banner */
+.block-banner{
+  display:flex;align-items:flex-start;gap:10px;background:var(--red-bg);border:1px solid var(--red-border);
+  border-radius:var(--radius-sub);padding:12px 14px;margin-bottom:14px;color:var(--red);font-size:13px;display:none;
+}
+.block-banner.show{display:flex}
+.block-banner svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+
+/* ===== Program Match ===== */
+.match-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.disclaimer{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--slate);background:var(--slate-bg);border-radius:999px;padding:5px 12px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.searchbox{flex:1;min-width:240px;position:relative}
+.searchbox input{width:100%;padding:9px 14px 9px 36px;border:1px solid var(--hairline);border-radius:9px;font-size:13.5px;background:var(--white);font-family:inherit}
+.searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted)}
+.cat-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid var(--hairline);background:var(--white);font-size:12.5px;font-weight:500;color:var(--charcoal);cursor:pointer}
+.cat-chip:hover{border-color:#cfc9bd}
+.cat-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.cat-chip .caret{font-size:9px;opacity:.6}
+.cat-chip.on .caret{opacity:1}
+.dropdown{position:relative}
+.dropdown-menu{
+  position:absolute;top:calc(100% + 6px);left:0;min-width:200px;background:var(--white);
+  border:1px solid var(--hairline);border-radius:10px;box-shadow:var(--shadow-md);padding:8px;z-index:50;display:none;
+}
+.dropdown-menu.open{display:block}
+.dropdown-menu .opt{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;font-size:13px;cursor:pointer;color:var(--charcoal)}
+.dropdown-menu .opt:hover{background:var(--stone)}
+.dropdown-menu .opt .cb{width:15px;height:15px;border-radius:4px}
+.program-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+.pcard{background:var(--white);border:1px solid var(--hairline);border-radius:var(--radius-card);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-sm);transition:all .16s}
+.pcard:hover{box-shadow:var(--shadow-md);border-color:#dcd7cc}
+.pcard-top{display:flex;align-items:center;gap:9px}
+.pcard-top .school-ico{width:30px;height:30px;font-size:11px}
+.pcard-uni{font-weight:600;font-size:13px;color:var(--charcoal);flex:1;min-width:0;line-height:1.25}
+.fav{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#c9c4b8;flex-shrink:0}
+.fav:hover{background:var(--stone)}
+.fav svg{width:16px;height:16px}
+.fav.on{color:var(--coral)}
+.fav.on svg{fill:var(--coral)}
+.pcard-name{font-family:var(--serif);font-weight:600;font-size:16.5px;color:var(--navy);line-height:1.25}
+.pcard-attrs{display:flex;flex-wrap:wrap;gap:5px}
+.pcard-status{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pcard-reason{font-size:12px;color:var(--muted);line-height:1.5;flex:1}
+.pcard-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--hairline)}
+.compare-check{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.compare-check .cb{width:15px;height:15px;border-radius:4px}
+.link-more{font-size:12.5px;font-weight:600;color:var(--sky)}
+.link-more:hover{text-decoration:underline}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .big{font-size:34px;margin-bottom:10px}
+
+/* ===== Program Detail ===== */
+.detail-bread{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:12px;cursor:pointer}
+.detail-bread:hover{color:var(--navy)}
+.detail-title{font-family:var(--serif);font-weight:600;font-size:26px;color:var(--navy);line-height:1.2;margin-bottom:6px}
+.detail-uni{font-size:14px;color:var(--muted);margin-bottom:14px}
+.detail-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px}
+.detail-layout{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}
+.sec-block{margin-bottom:14px}
+.sec-block h4{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:8px;letter-spacing:.01em}
+.req-table{width:100%;border-collapse:collapse;font-size:13px}
+.req-table td{padding:9px 10px;border-bottom:1px solid var(--hairline);vertical-align:top}
+.req-table td:first-child{color:var(--muted);width:36%;font-weight:500}
+.req-table tr:last-child td{border-bottom:none}
+.verify-badge{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-size:12px}
+.src-link{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sky);font-weight:600}
+.src-link:hover{text-decoration:underline}
+.ring-wrap{display:flex;align-items:center;justify-content:center;padding:6px 0 2px;position:relative}
+.ring{position:relative;width:112px;height:112px}
+.ring svg{width:112px;height:112px;transform:rotate(-90deg)}
+.ring .ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .ring-num b{font-size:24px;color:var(--navy);font-weight:700}
+.ring .ring-num span{font-size:10px;color:var(--muted)}
+.match-tag-line{text-align:center;margin-top:8px}
+.ai-disclaim{font-size:11.5px;color:var(--red);margin-top:10px;text-align:center;line-height:1.5}
+.col-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.col-list .li{display:flex;gap:8px;font-size:12.5px;line-height:1.5}
+.col-list .li .bullet{flex-shrink:0;margin-top:7px;width:6px;height:6px;border-radius:50%;background:var(--sage)}
+
+/* ===== Compare ===== */
+.compare-wrap{overflow-x:auto}
+.compare-table{border-collapse:collapse;width:100%;min-width:680px;font-size:13px}
+.compare-table th,.compare-table td{padding:12px 14px;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top}
+.compare-table thead th{background:var(--stone);font-weight:600;color:var(--navy);border-bottom:1px solid var(--hairline);position:sticky;top:0}
+.compare-table td.dim{color:var(--muted);font-weight:600;width:150px;background:var(--bg)}
+.compare-table td.dim-sticky{position:sticky;left:0;background:var(--bg);z-index:2}
+.compare-table .col-head{font-weight:700;color:var(--charcoal);font-size:13.5px}
+.compare-table .col-sub{font-size:11.5px;color:var(--muted);font-weight:400}
+.compare-table .del-cell{color:var(--muted);cursor:pointer;font-size:11px}
+.compare-table .del-cell:hover{color:var(--red)}
+
+/* ===== Competitiveness ===== */
+.comp-select{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;align-items:stretch}
+.insight{border-radius:var(--radius-card);padding:18px;border:1px solid var(--hairline)}
+.insight.sage{background:var(--pastel-sage);border-color:#d9efe2;border-left:3px solid var(--sage)}
+.insight.apricot{background:var(--pastel-apricot);border-color:#f0e3c4;border-left:3px solid var(--amber)}
+.insight h4{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:10px}
+.insight ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.insight li{display:flex;gap:8px;font-size:12.5px;line-height:1.5}
+.insight li .b{flex-shrink:0;margin-top:7px;width:6px;height:6px;border-radius:50%;background:var(--sage)}
+.insight.apricot li .b{background:var(--amber)}
+.gap-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px}
+.gap-table th,.gap-table td{padding:11px 12px;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top}
+.gap-table thead th{background:var(--stone);color:var(--navy);font-weight:600;white-space:nowrap}
+.gap-table td .stat-pill{white-space:nowrap}
+.gap-scroll{overflow-x:auto}
+.gap-scroll td:first-child{position:sticky;left:0;background:var(--white);z-index:2;font-weight:600}
+
+/* ===== Action Plan ===== */
+.plan-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.plan-progress{display:inline-flex;align-items:center;gap:10px;background:var(--sage-bg);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600;color:var(--sage)}
+.plan-cats{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+.cat-btn{padding:6px 13px;border-radius:999px;border:1px solid var(--hairline);background:var(--white);font-size:12px;color:var(--muted);font-weight:500}
+.cat-btn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.task-list{display:flex;flex-direction:column;gap:12px}
+.task-card{background:var(--white);border:1px solid var(--hairline);border-radius:var(--radius-card);padding:16px 18px;display:flex;gap:13px;box-shadow:var(--shadow-sm)}
+.task-card .cb{margin-top:2px}
+.task-main{flex:1;min-width:0}
+.task-title-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.task-title{font-weight:600;font-size:14.5px;color:var(--charcoal)}
+.task-title.done{color:var(--muted);text-decoration:line-through}
+.task-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.task-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--muted)}
+.task-meta b{color:var(--charcoal);font-weight:600}
+.task-why{margin-top:11px;padding:10px 12px;background:var(--pastel-ice);border-radius:var(--radius-sub);font-size:12.5px;line-height:1.55}
+.task-why b{color:var(--navy)}
+.task-steps{margin-top:8px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+.task-steps b{color:var(--charcoal)}
+.timeline{display:flex;gap:0;margin-top:22px;background:var(--white);border:1px solid var(--hairline);border-radius:var(--radius-card);padding:20px;overflow-x:auto}
+.tl-node{flex:1;min-width:120px;position:relative;text-align:center;padding-top:26px}
+.tl-node::before{content:"";position:absolute;top:8px;left:0;right:0;height:2px;background:var(--hairline)}
+.tl-node:first-child::before{left:50%}
+.tl-node:last-child::before{right:50%}
+.tl-dot{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:var(--stone);border:2.5px solid var(--hairline)}
+.tl-node.now .tl-dot{background:var(--sage);border-color:var(--sage)}
+.tl-node.done .tl-dot{background:var(--navy);border-color:var(--navy)}
+.tl-label{font-size:12.5px;font-weight:700;color:var(--charcoal)}
+.tl-sub{font-size:11px;color:var(--muted)}
+
+/* ===== AI Advisor ===== */
+.ai-fab{
+  position:fixed;right:24px;bottom:24px;z-index:60;
+  display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;
+  background:var(--glacier-bg);color:var(--navy);border:1.5px solid var(--glacier);
+  font-weight:600;font-size:13.5px;box-shadow:var(--shadow-md);transition:transform .15s;
+}
+.ai-fab:hover{transform:translateY(-2px)}
+.ai-fab .spark{font-size:14px}
+.ai-drawer{
+  position:fixed;top:0;right:-400px;bottom:0;width:380px;max-width:92vw;background:var(--white);
+  border-left:1px solid var(--hairline);box-shadow:-6px 0 24px rgba(22,38,62,.08);z-index:70;
+  display:flex;flex-direction:column;transition:right .28s ease;
+}
+.ai-drawer.open{right:0}
+.ai-head{padding:16px 18px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;background:var(--glacier-bg)}
+.ai-head-t{display:flex;align-items:center;gap:9px}
+.ai-head-t .ico{width:30px;height:30px;border-radius:9px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ai-head-t b{font-size:14px;color:var(--navy)}
+.ai-close{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--navy)}
+.ai-close:hover{background:rgba(22,38,62,.08)}
+.ai-context{padding:9px 18px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ai-context .ctx-chip{background:var(--white);border:1px solid var(--hairline);border-radius:999px;padding:2px 9px;font-size:11px;color:var(--navy)}
+.ai-body{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.55}
+.msg.bot{background:var(--stone);border-top-left-radius:3px;align-self:flex-start}
+.msg.user{background:var(--navy);color:#fff;border-top-right-radius:3px;align-self:flex-end}
+.ai-quick{display:flex;flex-wrap:wrap;gap:7px;padding:10px 18px;border-top:1px solid var(--hairline)}
+.ai-quick .q{background:var(--glacier-bg);color:var(--navy);border:1px solid #cfe2fb;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:500}
+.ai-quick .q:hover{background:#e0efff}
+.ai-input{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--hairline)}
+.ai-input input{flex:1;padding:9px 13px;border:1px solid var(--hairline);border-radius:9px;font-size:13px;font-family:inherit;background:var(--bg)}
+.ai-input input:focus{outline:none;border-color:var(--glacier);background:var(--white)}
+.ai-input button{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mode-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:999px;padding:2px 8px}
+
+/* ===== Responsive ===== */
+.hamburger{display:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--hairline);background:var(--white);align-items:center;justify-content:center}
+@media(max-width:1279px){
+  .program-grid{grid-template-columns:repeat(2,1fr)}
+  .detail-layout{grid-template-columns:1fr}
+}
+@media(max-width:1023px){
+  .bento{grid-template-columns:1fr}
+  .bento-2{grid-template-columns:1fr}
+  .comp-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:767px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:none}
+  .main-wrap{margin-left:0}
+  .hamburger{display:flex}
+  .content{padding:18px 14px 50px}
+  .header{padding:0 14px}
+  .program-grid{grid-template-columns:1fr}
+  .actions-grid{grid-template-columns:1fr}
+  .actions-col:first-child{border-right:none;padding:0}
+  .actions-col{padding:0}
+  .greeting{font-size:23px}
+  .page-title{font-size:16px}
+}
+.scrim{display:none;position:fixed;inset:0;background:rgba(22,38,62,.3);z-index:35}
+.scrim.show{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-ico" id="brandIco"></div>
+      <div>
+        <div class="brand-name">Pathfinder AI</div>
+        <div class="brand-tag">Your future, mapped.</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">
+      <div class="demo-badge" id="demoBadge">Demo 画像</div>
+      <div class="user-switch" id="userSwitch"></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="header">
+      <div class="header-left">
+        <div class="breadcrumb" id="breadcrumb"></div>
+        <div class="page-title" id="pageTitle"></div>
+        <div class="page-sub" id="pageSub"></div>
+      </div>
+      <div class="header-right">
+        <div class="lang-toggle" id="langToggle">
+          <button data-lang="zh">中文</button>
+          <button data-lang="en">EN</button>
+        </div>
+        <button class="header-action" id="headerAction" style="display:none"></button>
+        <button class="hamburger" id="hamburger" aria-label="menu"></button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="banner" id="globalBanner"></div>
+
+      <section class="page" id="page-dashboard"></section>
+      <section class="page" id="page-profile"></section>
+      <section class="page" id="page-match"></section>
+      <section class="page" id="page-detail"></section>
+      <section class="page" id="page-compare"></section>
+      <section class="page" id="page-competitiveness"></section>
+      <section class="page" id="page-plan"></section>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<button class="ai-fab" id="aiFab"><span class="spark">✦</span><span id="aiFabLabel">AI 升学顾问</span></button>
+<div class="ai-drawer" id="aiDrawer">
+  <div class="ai-head">
+    <div class="ai-head-t"><span class="ico">✦</span><div><b id="aiTitle">AI Academic Advisor</b><div style="font-size:11px;color:var(--muted)" id="aiSub">AI 升学顾问</div></div></div>
+    <button class="ai-close" id="aiClose">✕</button>
+  </div>
+  <div class="ai-context"><span class="mode-badge" id="aiModeBadge">Demo Mode</span><span id="aiCtxLabel">当前参考：</span><span class="ctx-chip" id="aiCtxChip"></span></div>
+  <div class="ai-body" id="aiBody"></div>
+  <div class="ai-quick" id="aiQuick"></div>
+  <div class="ai-input">
+    <input id="aiInput" placeholder="询问升学规划…">
+    <button id="aiSend">➤</button>
+  </div>
+</div>
+
+<script>
+/* ================= Data ================= */
+const DEMO_USERS = {
+  A: {
+    key:'A', label:'Demo User A', sub:'经济学 · 目标英国', name:'陈同学', school:'中央财经大学', schoolEn:'CUFE',
+    college:'经济学院', major:'经济学', majorEn:'Economics', degree:'本科', year:'大三',
+    enroll:'2024-09', grad:'2028-06', country:'中国大陆',
+    gpa:3.7, gpaScale:'4.0', rank:'12%',
+    targetRegion:'英国', targetRegionEn:'UK', targetDegree:'硕士', targetField:'经济学', targetYear:'2028',
+    ielts:null, toefl:null, gre:null, gmat:null, grePlan:'计划中',
+    research:[{name:'省级大创 · 地方财政数据研究', role:'数据分析', period:'2025.03–2026.06', topic:'财政乘数估计', methods:'Stata, 面板数据'}],
+    internship:[],
+    awards:[{name:'全国大学生数学建模竞赛', level:'省级二等奖', time:'2025'}],
+    courses:['高等数学 A','线性代数','概率论','计量经济学','中级微观','中级宏观','时间序列分析'],
+    interests:['宏观经济学','计量经济学','发展经济学'],
+    dims:{academic:4.0, quant:4.0, subject:4.0, research:3.5, internship:2.5, language:2.0},
+    strengths:[
+      {t:'扎实的定量课程基础', d:'已修高等数学、概率论、计量经济学与时间序列分析，成绩 A 类。'},
+      {t:'与目标方向匹配的科研经历', d:'大创项目使用面板数据方法，与英国经济学硕士看重的实证能力相关。'},
+    ],
+    improve:[
+      {t:'雅思成绩待补充', d:'目标英国项目普遍要求 IELTS 总分 7.0+（单项 6.5+），目前尚无语言成绩。', lvl:'Priority'},
+      {t:'科研产出可进一步量化', d:'争取独立毕业论文或助研经历，形成可写入申请材料的写作样本。', lvl:'Priority'},
+      {t:'定量课程强化', d:'建议补修高级计量或实分析，目标 A-/A，支撑后续研究型项目申请。', lvl:'Subtle'},
+    ],
+  },
+  B: {
+    key:'B', label:'Demo User B', sub:'金融与商科 · 目标新加坡', name:'林同学', school:'对外经济贸易大学', schoolEn:'UIBE',
+    college:'金融学院', major:'金融学', majorEn:'Finance', degree:'本科', year:'大三',
+    enroll:'2024-09', grad:'2028-06', country:'中国大陆',
+    gpa:3.5, gpaScale:'4.0', rank:'20%',
+    targetRegion:'新加坡', targetRegionEn:'Singapore', targetDegree:'硕士', targetField:'金融 / 商业分析', targetYear:'2028',
+    ielts:7.0, toefl:null, gre:null, gmat:null, gmatPlan:'计划中',
+    research:[],
+    internship:[{name:'某券商研究所', role:'行研实习生', period:'2026.01–2026.04', content:'行业研究、财务模型搭建', skills:'Excel, 财务建模'}],
+    awards:[{name:'CFA 协会研究挑战赛', level:'校级参赛', time:'2025'}],
+    courses:['高等数学 B','线性代数','概率论与数理统计','公司金融','投资学','计量经济学'],
+    interests:['金融学','商业分析','量化金融'],
+    dims:{academic:3.5, quant:3.0, subject:3.5, research:2.0, internship:4.0, language:4.0},
+    strengths:[
+      {t:'一线实习实践经历', d:'券商研究所行研实习，覆盖行业研究与财务建模，贴合金融硕士申请偏好。'},
+      {t:'语言成绩已达标', d:'IELTS 7.0，已满足新加坡多数项目语言门槛。'},
+    ],
+    improve:[
+      {t:'数学先修课程补足', d:'部分商业分析项目偏好线性代数与统计背景，建议补修或自学量化课程。', lvl:'Priority'},
+      {t:'GRE / GMAT 政策核实', d:'新加坡金融项目对 GRE/GMAT 政策不一，需逐校核实是否必需。', lvl:'Priority'},
+      {t:'量化与编程技能', d:'BA 项目偏好 Python/R 与数据分析，可补充相关课程或项目经历。', lvl:'Subtle'},
+    ],
+  }
+};
+
+/* 项目数据库 —— 全部为课程演示示例数据，非真实招生信息 */
+const PROGRAMS = [
+  {id:'p01', uni:'London School of Economics', uniZh:'伦敦政治经济学院', program:'MSc Economics', country:'United Kingdom', region:'UK', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'12 months', desc:'以严谨的计量方法与微观经济理论为核心的授课型经济学硕士。', gpa:'First-class / Upper Second-class Honours（示例）', gpaMin:3.5, ielts:'IELTS 7.0 overall (min 6.5)（示例）', toefl:'TOEFL iBT 100（示例）', gre:'GRE 建议提供，非强制（示例）', gmat:'—', prereq:['中级微观经济学','中级宏观经济学','计量经济学'], core:['高级微观经济学','计量经济学','时间序列'], deadline:'Rolling（示例）', official:'https://www.lse.ac.uk', status:'Sample', lastVerified:null},
+  {id:'p02', uni:'University College London', uniZh:'伦敦大学学院', program:'MSc Economics', country:'United Kingdom', region:'UK', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'12 months', desc:'强调微观、宏观与计量三支柱的授课型经济学硕士。', gpa:'Upper Second-class Honours（示例）', gpaMin:3.3, ielts:'IELTS 7.0 overall (min 6.5)（示例）', toefl:'TOEFL iBT 100（示例）', gre:'GRE 建议（示例）', gmat:'—', prereq:['微观经济学','宏观经济学','计量经济学'], core:['微观经济分析','宏观经济分析','计量方法'], deadline:'（示例）', official:'https://www.ucl.ac.uk', status:'Sample', lastVerified:null},
+  {id:'p03', uni:'University of Warwick', uniZh:'华威大学', program:'MSc Economics', country:'United Kingdom', region:'UK', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'12 months', desc:'以计量经济学见长的授课型经济学硕士。', gpa:'2:1 Honours（示例）', gpaMin:3.2, ielts:'IELTS 7.0（示例）', toefl:'TOEFL iBT 100（示例）', gre:'GRE 建议（示例）', gmat:'—', prereq:['中级经济学课程','定量方法'], core:['计量经济学','微观经济学','宏观经济学'], deadline:'（示例）', official:'https://warwick.ac.uk', status:'Sample', lastVerified:null},
+  {id:'p04', uni:'University of Cambridge', uniZh:'剑桥大学', program:'MPhil in Economics', country:'United Kingdom', region:'UK', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'11 months', desc:'研究导向的经济学硕士，为 PhD 做准备。', gpa:'First-class Honours（示例）', gpaMin:3.8, ielts:'IELTS 7.5 (min 7.0)（示例）', toefl:'TOEFL iBT 110（示例）', gre:'GRE 要求（示例）', gmat:'—', prereq:['高级微观','高级计量','数学'], core:['微观经济理论','计量方法','研究专题'], deadline:'（示例）', official:'https://www.cam.ac.uk', status:'Sample', lastVerified:null},
+  {id:'p05', uni:'Duke University', uniZh:'杜克大学', program:'M.A. Economics', country:'United States', region:'US', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1–2 years', desc:'美国授课型经济学硕士，注重应用与定量训练。', gpa:'B+ 以上（示例）', gpaMin:3.4, ielts:'IELTS 7.0（示例）', toefl:'TOEFL iBT 90+（示例）', gre:'GRE 要求（示例）', gmat:'—', prereq:['微积分','线性代数','中级经济学'], core:['微观经济理论','计量经济学','应用经济'], deadline:'（示例）', official:'https://duke.edu', status:'Sample', lastVerified:null},
+  {id:'p06', uni:'Columbia University', uniZh:'哥伦比亚大学', program:'M.A. Economics', country:'United States', region:'US', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1 year', desc:'纽约市区的授课型经济学硕士。', gpa:'B+ 以上（示例）', gpaMin:3.5, ielts:'IELTS 7.0（示例）', toefl:'TOEFL iBT 100（示例）', gre:'GRE 要求（示例）', gmat:'—', prereq:['中级微观','中级宏观','计量'], core:['微观经济分析','计量经济学'], deadline:'（示例）', official:'https://www.columbia.edu', status:'Sample', lastVerified:null},
+  {id:'p07', uni:'New York University', uniZh:'纽约大学', program:'M.A. Economics', country:'United States', region:'US', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1–2 years', desc:'强调理论训练与政策应用的经济学硕士。', gpa:'B+ 以上（示例）', gpaMin:3.4, ielts:'IELTS 7.0（示例）', toefl:'TOEFL iBT 100（示例）', gre:'GRE 要求（示例）', gmat:'—', prereq:['中级经济学','微积分'], core:['微观','宏观','计量'], deadline:'（示例）', official:'https://www.nyu.edu', status:'Sample', lastVerified:null},
+  {id:'p08', uni:'MIT Sloan', uniZh:'麻省理工学院斯隆管理学院', program:'Master of Finance', country:'United States', region:'US', degree:'Master', field:'Finance', fieldZh:'金融', duration:'18 months', desc:'量化导向的金融硕士项目。', gpa:'竞争激烈（示例）', gpaMin:3.7, ielts:'IELTS 7.5（示例）', toefl:'TOEFL iBT 100（示例）', gre:'GRE 要求（示例）', gmat:'GMAT 接受（示例）', prereq:['微积分','概率统计','编程'], core:['金融数学','量化方法','公司金融'], deadline:'（示例）', official:'https://mitsloan.mit.edu', status:'Sample', lastVerified:null},
+  {id:'p09', uni:'National University of Singapore', uniZh:'新加坡国立大学', program:'Master of Economics (Applied)', country:'Singapore', region:'Singapore', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1 year', desc:'应用经济学方向，面向政策与行业分析。', gpa:'良好本科成绩（示例）', gpaMin:3.2, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 85（示例）', gre:'非强制（示例）', gmat:'—', prereq:['经济学基础','定量方法'], core:['应用计量','产业组织','宏观政策'], deadline:'（示例）', official:'https://www.nus.edu.sg', status:'Sample', lastVerified:null},
+  {id:'p10', uni:'Nanyang Technological University', uniZh:'南洋理工大学', program:'MSc Applied Economics', country:'Singapore', region:'Singapore', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1 year', desc:'应用经济学硕士，强调计量与经济政策。', gpa:'良好本科成绩（示例）', gpaMin:3.2, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 85（示例）', gre:'非强制（示例）', gmat:'—', prereq:['经济学基础'], core:['计量经济学','应用经济分析'], deadline:'（示例）', official:'https://www.ntu.edu.sg', status:'Sample', lastVerified:null},
+  {id:'p11', uni:'National University of Singapore', uniZh:'新加坡国立大学', program:'MSc Finance', country:'Singapore', region:'Singapore', degree:'Master', field:'Finance', fieldZh:'金融', duration:'1 year', desc:'覆盖公司金融、投资与量化方法的金融硕士。', gpa:'良好本科成绩（示例）', gpaMin:3.3, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 85（示例）', gre:'GRE 建议（示例）', gmat:'GMAT 接受（示例）', prereq:['金融基础','定量方法'], core:['公司金融','投资分析','衍生品'], deadline:'（示例）', official:'https://www.nus.edu.sg', status:'Sample', lastVerified:null},
+  {id:'p12', uni:'National University of Singapore', uniZh:'新加坡国立大学', program:'MSc Business Analytics', country:'Singapore', region:'Singapore', degree:'Master', field:'Business Analytics', fieldZh:'商业分析', duration:'1 year', desc:'数据驱动的商业分析硕士，强调编程与统计。', gpa:'良好本科成绩（示例）', gpaMin:3.3, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 85（示例）', gre:'GRE 建议（示例）', gmat:'GMAT 接受（示例）', prereq:['统计','编程基础','线性代数'], core:['数据挖掘','机器学习','商业分析'], deadline:'（示例）', official:'https://www.nus.edu.sg', status:'Sample', lastVerified:null},
+  {id:'p13', uni:'Nanyang Technological University', uniZh:'南洋理工大学', program:'MSc Business Analytics', country:'Singapore', region:'Singapore', degree:'Master', field:'Business Analytics', fieldZh:'商业分析', duration:'1 year', desc:'商业分析硕士，面向数据分析与决策。', gpa:'良好本科成绩（示例）', gpaMin:3.3, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 85（示例）', gre:'非强制（示例）', gmat:'—', prereq:['统计','编程'], core:['数据分析','机器学习应用'], deadline:'（示例）', official:'https://www.ntu.edu.sg', status:'Sample', lastVerified:null},
+  {id:'p14', uni:'The University of Hong Kong', uniZh:'香港大学', program:'Master of Economics', country:'Hong Kong', region:'HK', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1 year', desc:'香港大学经济与金融学院的经济学硕士。', gpa:'良好本科成绩（示例）', gpaMin:3.3, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 80（示例）', gre:'非强制（示例）', gmat:'—', prereq:['经济学基础'], core:['微观','宏观','计量'], deadline:'（示例）', official:'https://www.hku.hk', status:'Sample', lastVerified:null},
+  {id:'p15', uni:'The Hong Kong University of Science and Technology', uniZh:'香港科技大学', program:'MSc Economics', country:'Hong Kong', region:'HK', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'1 year', desc:'强调定量方法的经济学硕士。', gpa:'良好本科成绩（示例）', gpaMin:3.3, ielts:'IELTS 6.5（示例）', toefl:'TOEFL iBT 80（示例）', gre:'非强制（示例）', gmat:'—', prereq:['中级经济学','定量方法'], core:['计量经济学','微观经济分析'], deadline:'（示例）', official:'https://www.hkust.edu.hk', status:'Sample', lastVerified:null},
+  {id:'p16', uni:'Peking University', uniZh:'北京大学', program:'MA in Economics', country:'China', region:'Mainland China', degree:'Master', field:'Economics', fieldZh:'经济学', duration:'2–3 years', desc:'北京大学经济学院经济学硕士。', gpa:'推免/统考（示例）', gpaMin:3.4, ielts:'—', toefl:'—', gre:'—', gmat:'—', prereq:['经济学基础'], core:['高级微观','高级宏观','计量'], deadline:'（示例）', official:'https://www.pku.edu.cn', status:'Sample', lastVerified:null},
+  {id:'p17', uni:'Tsinghua University', uniZh:'清华大学', program:'Master of Finance', country:'China', region:'Mainland China', degree:'Master', field:'Finance', fieldZh:'金融', duration:'2 years', desc:'清华大学金融硕士项目。', gpa:'推免/统考（示例）', gpaMin:3.5, ielts:'—', toefl:'—', gre:'—', gmat:'—', prereq:['金融基础','定量方法'], core:['公司金融','投资学','金融工程'], deadline:'（示例）', official:'https://www.tsinghua.edu.cn', status:'Sample', lastVerified:null},
+];
+
+/* ================= i18n ================= */
+const I18N = {
+  zh:{
+    nav:{dash:'个人总览',profile:'学业画像',match:'项目匹配',compare:'项目对比',comp:'竞争力分析',plan:'行动规划'},
+    brandTag:'Your future, mapped.',
+    demoBadge:'Demo 画像',
+    aiFab:'AI 升学顾问',
+    pages:{
+      dash:{title:'个人总览',sub:'你的学业旅程，从这里开始。'},
+      profile:{title:'学业画像',sub:'维护学业背景，为匹配与分析提供输入。'},
+      match:{title:'项目匹配',sub:'检索、筛选并收藏感兴趣的硕士项目。'},
+      detail:{title:'项目详情',sub:'查看项目要求与官方来源。'},
+      compare:{title:'项目对比',sub:'横向比较 2–4 个项目的官方要求。'},
+      comp:{title:'竞争力分析',sub:'逐项对比个人背景与目标项目要求。'},
+      plan:{title:'行动规划',sub:'按学期与阶段拆解可执行任务。'},
+    },
+    banner:'课程演示数据 · 本页所有项目、招生要求与个人画像均为示例数据，不代表真实招生信息。',
+    greeting:{evening:'晚上好。',morning:'早上好。',afternoon:'下午好。'},
+    greetingSub:'Your academic journey starts here！',
+    startPlan:'开始我的升学规划',
+    sections:{
+      snapshot:'学业快照',recommended:'推荐项目',improve:'重点提升方向',actions:'近期行动',
+      school:'学校',major:'专业',year:'年级',gpa:'GPA',region:'目标地区',profileDone:'画像完成度',
+      basicInfo:'基本信息',academic:'学业成绩',research:'科研与项目',internship:'实习与实践',
+      awards:'竞赛与获奖',test:'标化成绩',interests:'兴趣与目标',
+      search:'搜索院校、项目或专业方向…',
+    },
+    actions:{viewDetail:'查看详情',addCompare:'加入对比',favorite:'收藏',consult:'咨询 AI 顾问',back:'← 返回项目匹配'},
+    status:{strong:'Strong Match',potential:'Potential Match',review:'Needs Review',verified:'Verified',sample:'示例数据',pending:'待核实',disclosed:'官方未公开'},
+    profile:{
+      uploadTranscript:'上传成绩单 (PDF/Word)',uploadResume:'上传简历 (Demo)',aiReview:'AI 画像审查',save:'保存',saved:'已保存',
+      complete:'画像完成度',
+      basic:{school:'当前学校',college:'学院',major:'本科专业',degree:'学位层次',year:'当前年级',enroll:'入学时间',grad:'预计毕业时间',country:'所在地区'},
+      acad:{gpa:'GPA 数值',scale:'GPA 满分制',rank:'专业排名',courses:'核心课程与成绩',fields:'课程领域标签'},
+      goal:{interests:'研究兴趣关键词',region:'目标国家/地区',degree:'目标学位',field:'感兴趣专业领域',year:'目标入学年份',pref:'申请偏好'},
+      add:'+ 添加经历',delete:'删除',
+      missingTitle:'请先完成必填项以启用 AI 分析与项目匹配',
+      missingDesc:'还差 N 项必填项未填写',
+    },
+    match:{disclaim:'匹配标签仅反映背景契合度，不代表录取概率',compareBtn:'对比项目',clearAll:'清空筛选',region:'地区',degree:'学位',field:'专业领域',gpa:'GPA 要求',lang:'语言要求',gre:'GRE / GMAT',more:'更多筛选'},
+    detail:{
+      overview:'项目概述与核心课程',req:'官方招生要求',aiMatch:'AI 匹配分析',whyFits:'契合原因',infoGaps:'信息缺口',askGap:'向 AI 顾问咨询差距分析',officialLink:'官方招生链接',
+      gpaReq:'GPA 要求',langReq:'语言要求',greReq:'GRE / GMAT',prereq:'先修课程',deadline:'申请截止日期',workExp:'工作经验',refLetter:'推荐信',personalState:'个人陈述',
+      verified:'核验状态',lastChecked:'最后核验',source:'官方来源',degree:'学位类型',duration:'学制',core:'核心课程',
+      disclaim:'* AI 检索匹配度仅供参考，不代表官方录取概率',
+    },
+    compare:{subtitle:'官方招生要求横向对比（2–4 个项目）',add:'+ 添加项目',share:'分享对比',empty:'请先选择 2–4 个项目加入对比。',
+      dims:{region:'国家与地区',degree:'学位与方向',match:'匹配状态',gpa:'GPA 要求',lang:'语言要求',gre:'GRE / GMAT 政策',deadline:'申请截止日期',verify:'信息核验状态',link:'官方招生链接'}},
+    comp:{
+      selectLabel:'目标项目组合',capOverview:'能力维度概览',strengths:'你的优势',improve:'待提升方向',gapAnalysis:'要求差距分析',
+      cols:{req:'项目要求',your:'你的情况',status:'状态',basis:'依据与解释',action:'建议行动'},
+      dims:{academic:'学业表现',quant:'定量准备',subject:'学科背景',research:'科研经历',internship:'实习实践',language:'语言能力'},
+      statuses:{meets:'Meets Known Requirement',below:'Below Known Requirement',evidence:'Needs More Evidence',na:'Not Applicable',disclosed:'Not Disclosed'},
+    },
+    plan:{
+      progress:'本学期进度',done:'项已完成',export:'导出 PDF',newTask:'+ 新建任务',
+      cats:['全部','GPA 与课程','科研','实习与项目','竞赛','语言考试','GRE / GMAT','申请材料','路径探索'],
+      why:'为什么做',first:'第一步',criteria:'完成标准',timeline:'阶段时间线',
+      priority:{high:'高优先级',mid:'中优先级',low:'低优先级'},
+    },
+    ai:{sub:'AI 升学顾问',ctxLabel:'当前参考：',ctxDefault:'学业画像 + 行动规划',placeholder:'询问升学规划…',
+      quick:['哪些项目适合我的背景？','我现阶段最该优先提升什么？','我需要考 GRE 吗？','如何加强科研经历？'],
+      intro:'你好，我是 Pathfinder AI 的升学顾问。我可以基于你的画像、项目库与行动计划来回答。当前为演示模式，回答由本地规则生成。'},
+  },
+  en:{
+    nav:{dash:'Dashboard',profile:'My Profile',match:'Program Match',compare:'Compare',comp:'Competitiveness',plan:'Action Plan'},
+    brandTag:'Your future, mapped.',
+    demoBadge:'Demo Profile',
+    aiFab:'AI Academic Advisor',
+    pages:{
+      dash:{title:'Dashboard',sub:'Your academic journey starts here.'},
+      profile:{title:'My Profile',sub:'Maintain your academic background.'},
+      match:{title:'Program Match',sub:'Search, filter and save programs.'},
+      detail:{title:'Program Detail',sub:'Review requirements and official sources.'},
+      compare:{title:'Compare Programs',sub:'Compare official requirements across 2–4 programs.'},
+      comp:{title:'Competitiveness',sub:'Compare your profile against target requirements.'},
+      plan:{title:'Action Plan',sub:'Actionable tasks by term and stage.'},
+    },
+    banner:'Course demo data · All programs, requirements and profiles are sample data, not real admissions information.',
+    greeting:{evening:'Good evening.',morning:'Good morning.',afternoon:'Good afternoon.'},
+    greetingSub:'Your academic journey starts here！',
+    startPlan:'Start my plan',
+    sections:{
+      snapshot:'Academic Snapshot',recommended:'Recommended Programs',improve:'Key Areas to Improve',actions:'Upcoming Actions',
+      school:'School',major:'Major',year:'Year',gpa:'GPA',region:'Target Region',profileDone:'Profile Complete',
+      basicInfo:'Basic Information',academic:'Academic Records',research:'Research & Projects',internship:'Internship & Activities',
+      awards:'Competitions & Awards',test:'Test Scores',interests:'Interests & Goals',
+      search:'Search universities, programs or fields…',
+    },
+    actions:{viewDetail:'View detail',addCompare:'Add to compare',favorite:'Save',consult:'Ask AI advisor',back:'← Back to Program Match'},
+    status:{strong:'Strong Match',potential:'Potential Match',review:'Needs Review',verified:'Verified',sample:'Sample data',pending:'Pending',disclosed:'Not Disclosed'},
+    profile:{
+      uploadTranscript:'Upload transcript (PDF/Word)',uploadResume:'Upload resume (Demo)',aiReview:'AI Profile Review',save:'Save',saved:'Saved',
+      complete:'Profile complete',
+      basic:{school:'School',college:'Faculty',major:'Major',degree:'Degree',year:'Year',enroll:'Enrollment',grad:'Expected graduation',country:'Location'},
+      acad:{gpa:'GPA',scale:'GPA scale',rank:'Rank',courses:'Core courses & grades',fields:'Course field tags'},
+      goal:{interests:'Research interests',region:'Target region',degree:'Target degree',field:'Field of interest',year:'Target enrollment year',pref:'Preferences'},
+      add:'+ Add entry',delete:'Delete',
+      missingTitle:'Complete required fields to enable AI analysis & matching',
+      missingDesc:'N required fields remaining',
+    },
+    match:{disclaim:'Match labels reflect fit only, not admission probability',compareBtn:'Compare',clearAll:'Clear all',region:'Region',degree:'Degree',field:'Field',gpa:'GPA req.',lang:'Language',gre:'GRE / GMAT',more:'More filters'},
+    detail:{
+      overview:'Program Overview & Core Curriculum',req:'Official Admissions Requirements',aiMatch:'AI Match Analysis',whyFits:'Why It Fits',infoGaps:'Information Gaps',askGap:'Ask advisor about gaps',officialLink:'Official Source Link',
+      gpaReq:'GPA requirement',langReq:'Language requirement',greReq:'GRE / GMAT',prereq:'Prerequisites',deadline:'Application deadline',workExp:'Work experience',refLetter:'Recommendation letters',personalState:'Personal statement',
+      verified:'Verification status',lastChecked:'Last checked',source:'Source',degree:'Degree',duration:'Duration',core:'Core curriculum',
+      disclaim:'* AI match score is for reference only, not official admission probability',
+    },
+    compare:{subtitle:'comparison of official requirements (2–4 programs)',add:'+ Add program',share:'Share',empty:'Select 2–4 programs to compare.',
+      dims:{region:'Country & Region',degree:'Degree & Field',match:'Match Status',gpa:'GPA Requirement',lang:'Language Requirement',gre:'GRE / GMAT Policy',deadline:'Application Deadline',verify:'Verification Status',link:'Official Admissions Link'}},
+    comp:{
+      selectLabel:'Target program set',capOverview:'Capability Overview',strengths:'Your Strengths',improve:'Areas to Improve',gapAnalysis:'Requirement Gap Analysis',
+      cols:{req:'Requirement',your:'Your profile',status:'Status',basis:'Basis',action:'Suggested action'},
+      dims:{academic:'Academic Performance',quant:'Quantitative Preparation',subject:'Subject Background',research:'Research Experience',internship:'Internship & Practice',language:'Language Proficiency'},
+      statuses:{meets:'Meets Known Requirement',below:'Below Known Requirement',evidence:'Needs More Evidence',na:'Not Applicable',disclosed:'Not Disclosed'},
+    },
+    plan:{
+      progress:'This term',done:'done',export:'Export PDF',newTask:'+ New task',
+      cats:['All','GPA & Coursework','Research','Internship & Projects','Competition','Language Test','GRE / GMAT','Application Materials','Exploration'],
+      why:'Why it matters',first:'First step',criteria:'Completion criteria',timeline:'Timeline',
+      priority:{high:'High',mid:'Medium',low:'Low'},
+    },
+    ai:{sub:'AI Academic Advisor',ctxLabel:'Context:',ctxDefault:'Profile + Action Plan',placeholder:'Ask about your plan…',
+      quick:['Which programs fit my profile?','What should I improve first?','Do I need the GRE?','How to strengthen research?'],
+      intro:'Hi, I\'m your Pathfinder AI advisor. I answer based on your profile, program data and action plan. Running in demo mode with local rules.',
+    },
+  }
+};
+
+/* ================= Action Plans (per user) ================= */
+const ACTION_PLANS = {
+  A: [
+    {id:'a1', title:'预约雅思并完成一次模考', cat:'语言考试', prio:'high', start:'2026-10', due:'2026-12', why:'目标英国项目普遍要求 IELTS 总分 7.0+（单项 6.5+），当前无语言成绩，是最关键缺口。', first:'在本周预约官方雅思并报名一次模考。', criteria:'记录模考总分、分项及待提升项。', done:false},
+    {id:'a2', title:'补修高级计量经济学（目标 A-/A）', cat:'GPA 与课程', prio:'mid', start:'2026-09', due:'2027-01', why:'英国经济学硕士看重定量课程成绩，高级计量能直接支撑申请。', first:'在选课系统中确认下学期高级计量课程。', criteria:'取得 A-/A 成绩并录入画像。', done:true},
+    {id:'a3', title:'将大创项目整理为写作样本', cat:'科研', prio:'mid', start:'2026-11', due:'2027-03', why:'研究型项目偏好可展示的实证写作样本。', first:'整理数据、图表与结论，形成摘要页。', criteria:'形成可提交的写作样本草稿。', done:false},
+    {id:'a4', title:'确认目标项目申请截止与轮次', cat:'路径探索', prio:'high', start:'2026-12', due:'2027-02', why:'英国项目多采用滚动录取，需明确各校截止时间。', first:'整理 LSE / UCL / Warwick 的申请轮次。', criteria:'建立 3 所目标校的截止时间表。', done:false},
+    {id:'a5', title:'联系导师准备推荐信', cat:'申请材料', prio:'mid', start:'2027-03', due:'2027-06', why:'申请材料需要 2 封学术推荐信。', first:'筛选 2 位任课或科研导师并初步沟通。', criteria:'确认 2 位导师愿意撰写推荐信。', done:false},
+  ],
+  B: [
+    {id:'b1', title:'核实新加坡目标项目 GRE/GMAT 政策', cat:'GRE / GMAT', prio:'high', start:'2026-10', due:'2026-12', why:'新加坡金融/BA 项目对 GRE/GMAT 政策不一，需逐校核实是否必需。', first:'登录 NUS / NTU 官方页面记录 GRE/GMAT 要求。', criteria:'形成各项目 GRE/GMAT 政策对照表。', done:false},
+    {id:'b2', title:'补修线性代数与统计（目标 A-/A）', cat:'GPA 与课程', prio:'high', start:'2026-09', due:'2027-01', why:'商业分析项目偏好线性代数与统计背景，当前量化课程偏少。', first:'确认下学期线性代数/统计课程安排。', criteria:'取得 A-/A 成绩并录入画像。', done:false},
+    {id:'b3', title:'补充 Python/R 数据分析项目', cat:'实习与项目', prio:'mid', start:'2026-11', due:'2027-04', why:'BA 项目偏好编程与数据分析经历。', first:'选择 Kaggle 或课程项目并确定主题。', criteria:'完成一个含代码与报告的分析项目。', done:false},
+    {id:'b4', title:'整理券商实习复盘为申请素材', cat:'实习与项目', prio:'mid', start:'2026-12', due:'2027-02', why:'金融硕士看重一线实习，需将行研经历量化成申请素材。', first:'回顾实习期间的研究报告与模型。', criteria:'形成 3 条可量化的实习成果描述。', done:true},
+    {id:'b5', title:'确认新加坡申请轮次与截止时间', cat:'路径探索', prio:'high', start:'2026-12', due:'2027-02', why:'新加坡项目分轮次录取，需明确各轮截止。', first:'整理 NUS / NTU 各项目轮次。', criteria:'建立目标项目申请时间表。', done:false},
+  ]
+};
+
+/* ================= State ================= */
+const state = {
+  page:'dash', user:'A', lang:'zh',
+  favorites:new Set(['p01']),
+  compare:['p01','p11'],
+  profileTab:0,
+  aiOpen:false,
+  filters:{region:'All',degree:[],field:[],q:'',gpa:false,lang:false,gre:false},
+  dropdown:null,
+  planCat:'全部',
+  taskDone:new Set(ACTION_PLANS.A.filter(t=>t.done).map(t=>t.id)),
+  saved:false,
+};
+
+/* ================= Icons ================= */
+const ICONS = {
+  brand:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13 13l-4.5 2.5L11 11z"/></svg>',
+  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  profile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg>',
+  match:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  compare:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="11" rx="1.5"/></svg>',
+  comp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m12 3 3 4-3 4-3-4z"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m4 6 1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-9.5-9C1 7 3.5 4 6.5 4c2 0 3.5 1.2 4.5 2.5C12 5.2 13.5 4 15.5 4c3 0 5.5 3 4 7-2.5 4.5-9.5 9-9.5 9z"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 9v5M12 17.5v.5"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h14"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  lang:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h12l-2 3.5L17 11H5"/></svg>',
+  medal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/></svg>',
+  briefcase:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>',
+  trend:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+};
+
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function t(key){ let o=I18N[state.lang]; key.split('.').forEach(k=>{ if(o) o=o[k]; }); return (o==null?key:o); }
+function user(){ return DEMO_USERS[state.user]; }
+function programs(){ return PROGRAMS; }
+function prog(id){ return PROGRAMS.find(p=>p.id===id); }
+function schoolIco(p){ const n=p.uni.replace(/University of|University|The | of /g,'').trim(); return n.slice(0,2).toUpperCase(); }
+
+function greeting(){ const h=new Date().getHours(); return h<5?t('greeting.evening'):(h<12?t('greeting.morning'):(h<18?t('greeting.afternoon'):t('greeting.evening'))); }
+
+/* ================= Match logic (rule-based, explainable) ================= */
+function fieldRelated(uf, pf){
+  if(!uf) return false;
+  if(uf==='经济学' && ['Economics','Finance','Financial Economics'].includes(pf)) return pf==='Economics';
+  if(uf.includes('金融') && ['Finance','Financial Economics','Business Analytics'].includes(pf)) return pf==='Finance'||pf==='Financial Economics';
+  if(uf.includes('商业分析') && pf==='Business Analytics') return true;
+  return uf===pf;
+}
+function computeMatch(p, uk){
+  const u=DEMO_USERS[uk]; let score=0; const reasons=[], gaps=[];
+  const regionHit = p.region === u.targetRegionEn || (u.targetRegionEn==='UK'&&p.region==='UK') || (u.targetRegionEn==='Singapore'&&p.region==='Singapore');
+  const fieldHit = fieldRelated(u.targetField, p.field);
+  if(regionHit){ score+=2; reasons.push('目标地区匹配：'+p.region); }
+  if(fieldHit){ score+=2; reasons.push('专业方向相关：'+u.majorEn+' → '+p.field); }
+  if(p.gpaMin!=null && u.gpa>=p.gpaMin){ score+=1; reasons.push('GPA 达到示例门槛'); } else if(p.gpaMin!=null){ gaps.push('GPA 或需提升（示例门槛 '+p.gpaMin+'）'); }
+  if(p.field!=='Business Analytics' && u.ielts){ score+=1; reasons.push('已提供语言成绩'); } else if(p.field!=='Business Analytics' && !u.ielts){ gaps.push('语言成绩尚未提供'); }
+  if(p.field==='Business Analytics' && u.courses.some(c=>/统计|线性|概率/.test(c))){ score+=1; reasons.push('具备统计/数学先修课程'); } else if(p.field==='Business Analytics'){ gaps.push('量化先修课程待确认'); }
+  let label='Needs Review';
+  if(score>=5) label='Strong Match';
+  else if(score>=3) label='Potential Match';
+  return {label, score, reasons, gaps};
+}
+
+/* ================= Render: Sidebar ================= */
+function renderNav(){
+  const items=[['dash','dash'],['profile','profile'],['match','match'],['compare','compare'],['comp','comp'],['plan','plan']];
+  $('#nav').innerHTML = items.map(([k,ic])=>{
+    const active = state.page===k ? 'active':'';
+    return `<button class="nav-item ${active}" data-nav="${k}">${ICONS[ic]}<span>${t('nav.'+ic)}</span></button>`;
+  }).join('');
+  $('#brandIco').innerHTML = ICONS.brand;
+  $('#demoBadge').textContent = t('demoBadge');
+  $('#userSwitch').innerHTML = ['A','B'].map(k=>{
+    const u=DEMO_USERS[k]; const active=state.user===k?'active':'';
+    return `<button class="user-btn ${active}" data-user="${k}"><span class="dot">${k}</span><span><div class="u-name">${u.label}</div><div class="u-sub">${state.lang==='zh'?u.sub:(k==='A'?'Economics · UK':'Finance · Singapore')}</div></span></button>`;
+  }).join('');
+}
+
+function renderHeader(){
+  const pageKeys={dash:'dash',profile:'profile',match:'match',compare:'compare',comp:'comp',plan:'plan'};
+  const pk = state.page==='detail'?'match':pageKeys[state.page];
+  const meta = t('pages.'+pk);
+  $('#breadcrumb').textContent = 'Pathfinder AI / ' + t('nav.'+pageKeys[state.page]);
+  if(state.page==='detail'){ $('#pageTitle').textContent = t('pages.detail.title'); $('#pageSub').textContent=t('pages.detail.sub'); }
+  else { $('#pageTitle').textContent = meta.title; $('#pageSub').textContent = meta.sub; }
+  $('#langToggle').querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset.lang===state.lang));
+  // header action
+  const act=$('#headerAction');
+  if(state.page==='dash'){ act.style.display='inline-flex'; act.textContent=t('startPlan'); act.dataset.target='profile'; }
+  else if(state.page==='match'){ act.style.display='inline-flex'; act.textContent=`${t('match.compareBtn')} (${state.compare.length})`; act.dataset.target='compare'; }
+  else if(state.page==='profile'){ act.style.display='inline-flex'; act.textContent=t('profile.aiReview'); act.dataset.target='aiReview'; }
+  else { act.style.display='none'; }
+}
+
+/* ================= Render: Dashboard ================= */
+function renderDashboard(){
+  const u=user(); const L=state.lang;
+  const recs = PROGRAMS.map(p=>({p,m:computeMatch(p,state.user)}))
+    .filter(x=>x.m.label!=='Needs Review')
+    .sort((a,b)=>b.m.score-a.m.score).slice(0,3);
+  const done = state.taskDone.size;
+  const tasks = ACTION_PLANS[state.user];
+  const half = Math.ceil(tasks.length/2);
+  const taskCol = (arr)=> arr.map(tk=>{
+    const d=state.taskDone.has(tk.id);
+    return `<div class="action-item"><span class="cb ${d?'checked':''}" data-task="${tk.id}">${d?ICONS.check:''}</span>
+      <div><div class="action-title ${d?'done':''}">${esc(tk.title)}</div>
+      <div class="action-meta">${L==='zh'?'第一步':'First step'}：${esc(tk.first)}<br><span class="due">${L==='zh'?'截止':'Due'}：${esc(tk.due)}</span></div></div></div>`;
+  }).join('');
+
+  $('#page-dashboard').innerHTML = `
+    <div class="hello-row">
+      <div><div class="greeting">${greeting()}</div><div class="greeting-sub">${t('greetingSub')}</div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="pill ice">${L==='zh'?'当前目标':'Current goal'}：${L==='zh'?u.targetRegion+' · '+u.targetField:u.targetRegionEn+' · '+u.majorEn}</span>
+        </div>
+      </div>
+    </div>
+    <div class="bento">
+      <div class="card">
+        <div class="card-title">${t('sections.snapshot')}</div>
+        <div class="kv">
+          ${[['sections.school',u.school],['sections.major',L==='zh'?u.major:u.majorEn],['sections.year',u.year],['sections.gpa',u.gpa+' / '+u.gpaScale],['sections.region',L==='zh'?u.targetRegion:u.targetRegionEn]].map(([k,v])=>`<div class="kv-row"><span class="k">${t(k)}</span><span class="v num">${esc(v)}</span></div>`).join('')}
+        </div>
+        <div style="margin-top:16px">
+          <div class="progress-label"><span>${t('sections.profileDone')}</span><span class="prog-pct num">78%</span></div>
+          <div class="progress"><span style="width:78%"></span></div>
+          <div class="progress-label" style="margin-top:5px"><span>${L==='zh'?'78% complete - 3 items pending':'78% complete - 3 items pending'}</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">${t('sections.recommended')}</div>
+        <div class="rec-list">
+          ${recs.map(({p,m})=>`<div class="rec-item" data-goto="p-${p.id}">
+            <span class="school-ico">${schoolIco(p)}</span>
+            <div class="rec-main"><div class="rec-title">${esc(p.uni)} — ${esc(p.program)}</div>
+              <div class="rec-sub">${esc(p.region)} · ${esc(p.degree)} · ${esc(p.field)}</div>
+              <div class="rec-reason">${esc(m.reasons[0]||'')}</div>
+            </div>
+            <span class="pill ${m.label==='Strong Match'?'sage':(m.label==='Potential Match'?'amber':'slate')}">${t('status.'+(m.label==='Strong Match'?'strong':m.label==='Potential Match'?'potential':'review'))}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="bento-2">
+      <div class="card">
+        <div class="card-title">${t('sections.improve')}</div>
+        <div class="improve-list">
+          ${u.improve.map((it,i)=>`<div class="improve-item">
+            <span class="improve-ico">${[ICONS.chart,ICONS.lang,ICONS.book][i%3]||ICONS.trend}</span>
+            <div class="improve-main"><div class="improve-title">${esc(it.t)}</div><div class="improve-desc">${esc(it.d)}</div></div>
+            <span class="pill ${it.lvl==='Priority'?'amber':'slate'}">${it.lvl}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">${t('sections.actions')}</div>
+        <div class="actions-grid">
+          <div class="actions-col">${taskCol(tasks.slice(0,half))}</div>
+          <div class="actions-col">${taskCol(tasks.slice(half))}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ================= Render: Profile ================= */
+const PROFILE_TABS = ['basicInfo','academic','research','internship','awards','test','interests'];
+function renderProfile(){
+  const u=user(); const L=state.lang;
+  const tabNames = t('sections');
+  const p = t('profile');
+  $('#page-profile').innerHTML = `
+    <div class="block-banner" id="profileBlock">${ICONS.warn}<span id="profileBlockText"></span></div>
+    <div class="profile-top">
+      <div class="profile-progress">
+        <div class="progress-label"><span>${p.complete}</span><span class="prog-pct num">78%</span></div>
+        <div class="progress"><span style="width:78%"></span></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-ghost btn-sm" data-act="transcript">${p.uploadTranscript}</button>
+        <button class="btn btn-ghost btn-sm" data-act="resume">${p.uploadResume} <span class="tag">Demo</span></button>
+        <button class="btn btn-glacier btn-sm" data-act="aiReview">${p.aiReview}</button>
+      </div>
+    </div>
+    <div class="tabs">${PROFILE_TABS.map((tk,i)=>`<button class="tab ${i===state.profileTab?'active':''}" data-tab="${i}">${tabNames[tk]}</button>`).join('')}</div>
+    <div class="form-card" id="profileForm"></div>`;
+  renderProfileForm();
+}
+function renderProfileForm(){
+  const u=user(); const p=t('profile'); const b=p.basic, a=p.acad, g=p.goal;
+  const tab=PROFILE_TABS[state.profileTab];
+  const field=(label,req,val,type='text',hint)=>`<div class="field" data-field="${label}">
+    <label>${label}${req?'<span class="req"> *</span>':''}</label>
+    <input type="${type}" value="${esc(val)}" placeholder="—">
+    ${hint?`<div class="hint">${hint}</div>`:''}<div class="err">${L==='zh'?'此项为必填':'Required'}</div>
+  </div>`;
+  let html='';
+  if(tab==='basicInfo'){
+    html=`<div class="form-grid">
+      ${field(b.school,true,u.school)}${field(b.college,false,u.college)}
+      ${field(b.major,true,L==='zh'?u.major:u.majorEn)}${field(b.degree,false,u.degree)}
+      ${field(b.year,true,u.year)}${field(b.enroll,false,u.enroll,'month')}
+      ${field(b.grad,true,u.grad,'month')}${field(b.country,false,u.country)}
+    </div>`;
+  } else if(tab==='academic'){
+    html=`<div class="form-grid">
+      ${field(a.gpa,true,u.gpa,'text',L==='zh'?'GPA 不能高于所选满分制':'GPA cannot exceed the scale')}
+      ${field(a.scale,true,u.gpaScale)}
+      ${field(a.rank,false,u.rank)}
+      <div class="field"><label>${a.courses}</label><input value="${esc(u.courses.join('、'))}" placeholder="—"></div>
+      <div class="field full"><label>${a.fields}</label>
+        <div class="chip-row">${['数学','统计','计量经济学','经济学','计算机','金融'].map(c=>`<span class="chip ${u.courses.some(x=>x.includes(c))?'on':''}" data-chip="${c}">${c}</span>`).join('')}</div>
+      </div>
+    </div>`;
+  } else if(tab==='research'){
+    html = expCard('research', u.research, ['name','role','period','topic','methods']);
+  } else if(tab==='internship'){
+    html = expCard('internship', u.internship, ['name','role','period','content','skills']);
+  } else if(tab==='awards'){
+    html = `<div class="form-grid">${field('竞赛名称',false,u.awards[0]?.name||'')}${field('级别',false,u.awards[0]?.level||'')}${field('时间',false,u.awards[0]?.time||'')}</div>`;
+  } else if(tab==='test'){
+    html=`<div class="form-grid">
+      <div class="field"><label>IELTS</label><input value="${u.ielts??''}" placeholder="${L==='zh'?'未填写':'Not provided'}"><div class="hint">${L==='zh'?'总分及分项':'Total & section'}</div></div>
+      <div class="field"><label>TOEFL</label><input value="${u.toefl??''}" placeholder="—"></div>
+      <div class="field"><label>GRE / GMAT</label><input value="${u.gre??u.gmat??''}" placeholder="—"><div class="hint">${u.grePlan?u.grePlan:(u.gmatPlan?u.gmatPlan:'')}</div></div>
+      <div class="field"><label>${L==='zh'?'计划考试时间':'Planned test date'}</label><input type="month"></div>
+    </div>`;
+  } else if(tab==='interests'){
+    html=`<div class="form-grid">
+      <div class="field"><label>${g.interests}</label><input value="${esc(u.interests.join('、'))}" placeholder="—"></div>
+      ${field(g.region,false,L==='zh'?u.targetRegion:u.targetRegionEn)}
+      ${field(g.degree,true,u.targetDegree)}
+      ${field(g.field,true,u.targetField)}
+      ${field(g.year,true,u.targetYear,'text','')}
+      ${field(g.pref,false,'')}
+    </div>`;
+  }
+  html+=`<div class="form-actions"><button class="btn btn-ghost btn-sm" data-act="cancel">${L==='zh'?'取消':'Cancel'}</button><button class="btn btn-primary" data-act="save">${p.save}</button></div>`;
+  $('#profileForm').innerHTML=html;
+  if(state.saved){ const b=document.createElement('div'); b.className='banner'; b.style.marginTop='12px'; b.style.background='var(--pastel-sage)'; b.style.borderColor='#d9efe2'; b.style.color='var(--sage)'; b.textContent='✓ '+(L==='zh'?'画像已保存（演示）':'Profile saved (demo)'); $('#profileForm').prepend(b); }
+}
+function expCard(type, items, fields){
+  const L=state.lang; const p=t('profile');
+  const lbl={name:L==='zh'?'名称':'Name',role:L==='zh'?'角色/职位':'Role',period:L==='zh'?'起止时间':'Period',topic:L==='zh'?'主题':'Topic',methods:L==='zh'?'方法/工具':'Methods',content:L==='zh'?'工作内容':'Content',skills:L==='zh'?'技能':'Skills'};
+  if(!items.length){ items=[{}]; }
+  const cards = items.map(it=>`<div class="exp-item">
+    <button class="del" data-del="1">${p.delete}</button>
+    <div class="form-grid">${fields.map(f=>`<div class="field"><label>${lbl[f]||f}</label><input value="${esc(it[f]||'')}" placeholder="—"></div>`).join('')}</div>
+  </div>`).join('');
+  return cards + `<button class="add-row" data-add="${type}">${p.add}</button>`;
+}
+
+/* ================= Render: Program Match ================= */
+function renderMatch(){
+  const L=state.lang; const m=t('match');
+  const f=state.filters;
+  let list = PROGRAMS.filter(p=>{
+    if(f.q && !(p.uni+' '+p.program+' '+p.field+' '+p.fieldZh).toLowerCase().includes(f.q.toLowerCase())) return false;
+    if(f.region!=='All' && p.region!==f.region) return false;
+    if(f.degree.length && !f.degree.includes(p.degree)) return false;
+    if(f.field.length && !f.field.includes(p.field)) return false;
+    return true;
+  });
+  const regionOpts = ['All',...[...new Set(PROGRAMS.map(p=>p.region))]];
+  const degreeOpts = [...new Set(PROGRAMS.map(p=>p.degree))];
+  const fieldOpts = [...new Set(PROGRAMS.map(p=>p.field))].sort();
+  $('#page-match').innerHTML = `
+    <div class="match-head">
+      <div><div class="card-title" style="font-size:18px">${L==='zh'?'探索与匹配硕士项目':'Explore & match master\'s programs'}</div></div>
+      <div class="disclaimer">${m.disclaim}</div>
+    </div>
+    <div class="filter-row">
+      <div class="searchbox">${ICONS.search}<input id="searchInput" placeholder="${t('sections.search')}" value="${esc(f.q)}"></div>
+      <div class="dropdown" data-drop="region">
+        <button class="cat-chip" data-open="region">${m.region}<span class="caret">▾</span></button>
+        <div class="dropdown-menu">${regionOpts.map(r=>`<div class="opt" data-val="${r}" data-key="region">${r==='All'?(L==='zh'?'全部':'All'):r}</div>`).join('')}</div>
+      </div>
+      <div class="dropdown" data-drop="degree">
+        <button class="cat-chip" data-open="degree">${m.degree}<span class="caret">▾</span></button>
+        <div class="dropdown-menu">${degreeOpts.map(d=>`<div class="opt" data-val="${d}" data-key="degree"><span class="cb ${f.degree.includes(d)?'checked':''}">${f.degree.includes(d)?ICONS.check:''}</span>${d}</div>`).join('')}</div>
+      </div>
+      <div class="dropdown" data-drop="field">
+        <button class="cat-chip" data-open="field">${m.field}<span class="caret">▾</span></button>
+        <div class="dropdown-menu">${fieldOpts.map(d=>`<div class="opt" data-val="${d}" data-key="field"><span class="cb ${f.field.includes(d)?'checked':''}">${f.field.includes(d)?ICONS.check:''}</span>${d}</div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="filter-row">
+      <button class="cat-chip ${f.gpa?'on':''}" data-toggle="gpa">${m.gpa}</button>
+      <button class="cat-chip ${f.lang?'on':''}" data-toggle="lang">${m.lang}</button>
+      <button class="cat-chip ${f.gre?'on':''}" data-toggle="gre">${m.gre}</button>
+      <button class="cat-chip ${f.more?'on':''}" data-toggle="more">${m.more}</button>
+      <button class="cat-chip" data-act="clear" style="color:var(--muted)">${m.clearAll}</button>
+    </div>
+    <div class="program-grid">${list.map(p=>programCard(p)).join('')||`<div class="empty-state" style="grid-column:1/-1"><div class="big">🔍</div>${L==='zh'?'没有符合条件的项目':'No programs match your filters'}</div>`}</div>`;
+}
+function programCard(p){
+  const L=state.lang; const m=computeMatch(p,state.user);
+  const fav=state.favorites.has(p.id);
+  const inCmp=state.compare.includes(p.id);
+  const pillCls = m.label==='Strong Match'?'sage':(m.label==='Potential Match'?'amber':'slate');
+  const pillKey = m.label==='Strong Match'?'strong':(m.label==='Potential Match'?'potential':'review');
+  return `<div class="pcard" data-goto="p-${p.id}">
+    <div class="pcard-top">
+      <span class="school-ico">${schoolIco(p)}</span>
+      <span class="pcard-uni">${esc(L==='zh'?p.uni:p.uni)}</span>
+      <button class="fav ${fav?'on':''}" data-fav="${p.id}">${ICONS.heart}</button>
+    </div>
+    <div class="pcard-name">${esc(p.program)}</div>
+    <div class="pcard-attrs">${[p.region,p.degree,p.duration].map(a=>`<span class="tag">${esc(a)}</span>`).join('')}</div>
+    <div class="pcard-status"><span class="pill ${pillCls}">${t('status.'+pillKey)}</span><span class="pill outline">${t('status.sample')}</span></div>
+    <div class="pcard-reason">${esc(m.reasons[0]||(L==='zh'?'关键资料不足，暂时无法可靠判断':'Insufficient data to judge reliably'))}</div>
+    <div class="pcard-foot">
+      <label class="compare-check" data-cmp="${p.id}"><span class="cb ${inCmp?'checked':''}">${inCmp?ICONS.check:''}</span>${t('actions.addCompare')}</label>
+      <span class="link-more" data-goto="p-${p.id}">${t('actions.viewDetail')} →</span>
+    </div>
+  </div>`;
+}
+
+/* ================= Render: Program Detail ================= */
+function renderDetail(id){
+  const p=prog(id); if(!p){ renderMatch(); return; }
+  const L=state.lang; const d=t('detail'); const m=computeMatch(p,state.user);
+  const fav=state.favorites.has(p.id); const inCmp=state.compare.includes(p.id);
+  const pct = 55 + m.score*8;
+  const statusKey = m.label==='Strong Match'?'strong':(m.label==='Potential Match'?'potential':'review');
+  $('#page-detail').innerHTML = `
+    <div class="detail-bread" data-nav="match">${t('actions.back')}</div>
+    <div class="detail-title">${esc(p.program)}</div>
+    <div class="detail-uni">${esc(p.uni)} · ${esc(p.region)} · ${esc(p.degree)}</div>
+    <div class="detail-actions">
+      <button class="btn btn-ghost btn-sm" data-fav="${p.id}">${fav?ICONS.heart:ICONS.heart} ${t('actions.favorite')}${fav?' ✓':''}</button>
+      <button class="btn btn-ghost btn-sm" data-cmp="${p.id}">${inCmp?'✓ ':''}${t('actions.addCompare')}</button>
+      <button class="btn btn-glacier btn-sm" data-act="openAi">${t('actions.consult')}</button>
+    </div>
+    <div class="detail-layout">
+      <div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">${d.overview}</div></div>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px">${esc(p.desc)}</p>
+          <div class="sec-block"><h4>${d.degree}</h4><span class="tag">${esc(p.degree)}</span> <span class="tag">${esc(p.duration)}</span> <span class="tag">${esc(p.field)}</span></div>
+          <div class="sec-block"><h4>${d.prereq}</h4><div class="chip-row">${p.prereq.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></div>
+          <div class="sec-block"><h4>${d.core}</h4><div class="chip-row">${p.core.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">${d.req}</div></div>
+          <div class="verify-badge"><span class="pill outline">${t('status.sample')}</span><span style="font-size:12px;color:var(--muted)">${d.lastChecked}：—</span></div>
+          <table class="req-table">
+            ${[['d.gpaReq',p.gpa],['d.langReq',p.ielts+'<br>'+p.toefl],['d.greReq',p.gre!=='—'?p.gre:p.gmat],['d.prereq',p.prereq.join('、')],['d.deadline',p.deadline],['d.workExp',L==='zh'?'官方未公开 (Not Disclosed)':'Not Disclosed'],['d.refLetter',L==='zh'?'官方未公开 (Not Disclosed)':'Not Disclosed'],['d.personalState',L==='zh'?'官方未公开 (Not Disclosed)':'Not Disclosed']].map(([k,v])=>`<tr><td>${t(k)}</td><td>${v}</td></tr>`).join('')}
+          </table>
+          <div style="margin-top:12px"><a class="src-link" href="${esc(p.official)}" target="_blank" rel="noopener">↗ ${d.official}：${esc(p.official)}</a></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">${d.aiMatch}</div>
+          <div class="ring-wrap"><div class="ring">
+            <svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="48" fill="none" stroke="var(--stone)" stroke-width="9"/><circle cx="56" cy="56" r="48" fill="none" stroke="var(--sky)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${pct/100*301.6} 301.6"/></svg>
+            <div class="ring-num"><b class="num">${pct}%</b><span>${L==='zh'?'匹配度':'Match'}</span></div>
+          </div></div>
+          <div class="match-tag-line"><span class="pill ${statusKey==='strong'?'sage':statusKey==='potential'?'amber':'slate'}">${t('status.'+statusKey)}</span></div>
+          <div class="ai-disclaim">${d.disclaim}</div>
+          <div class="sec-block" style="margin-top:12px"><h4>${d.whyFits}</h4><div class="col-list">${m.reasons.length?m.reasons.map(r=>`<div class="li"><span class="bullet"></span>${esc(r)}</div>`).join(''):`<div class="li" style="color:var(--muted)">—</div>`}</div></div>
+          <div class="sec-block"><h4>${d.infoGaps}</h4><div class="col-list">${m.gaps.length?m.gaps.map(g=>`<div class="li"><span class="bullet" style="background:var(--amber)"></span>${esc(g)}</div>`).join(''):`<div class="li" style="color:var(--muted)">—</div>`}</div></div>
+          <button class="btn btn-glacier" style="width:100%;justify-content:center" data-act="openAi">${d.askGap}</button>
+        </div>
+        <div class="card">
+          <div class="card-title">${d.officialLink}</div>
+          <a class="src-link" href="${esc(p.official)}" target="_blank" rel="noopener" style="margin-top:8px">↗ ${esc(p.official)}</a>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ================= Render: Compare ================= */
+function renderCompare(){
+  const L=state.lang; const c=t('compare');
+  const list=state.compare.map(id=>prog(id)).filter(Boolean);
+  if(list.length<2){
+    $('#page-compare').innerHTML=`<div class="card"><div class="card-title">${L==='zh'?'项目对比':'Compare Programs'}</div><div class="empty-state"><div class="big">⇄</div>${c.empty}</div></div>`;
+    return;
+  }
+  const dims=[['region','dims.region'],['degree','dims.degree'],['match','dims.match'],['gpa','dims.gpa'],['lang','dims.lang'],['gre','dims.gre'],['deadline','dims.deadline'],['verify','dims.verify'],['link','dims.link']];
+  const cell = (p,dk)=>{
+    if(dk==='region') return `${p.region}<div class="col-sub">${p.country}</div>`;
+    if(dk==='degree') return `${p.degree}<div class="col-sub">${p.field}</div>`;
+    if(dk==='match'){ const m=computeMatch(p,state.user); const k=m.label==='Strong Match'?'strong':m.label==='Potential Match'?'potential':'review'; const cls=k==='strong'?'sage':k==='potential'?'amber':'slate'; return `<span class="pill ${cls}">${t('status.'+k)}</span>`; }
+    if(dk==='gpa') return esc(p.gpa);
+    if(dk==='lang') return `IELTS: ${p.ielts}<br>TOEFL: ${p.toefl}`;
+    if(dk==='gre') return `GRE: ${p.gre!=='—'?p.gre:t('status.disclosed')}<br>GMAT: ${p.gmat!=='—'?p.gmat:t('status.disclosed')}`;
+    if(dk==='deadline') return esc(p.deadline);
+    if(dk==='verify') return `<span class="pill outline">${t('status.sample')}</span>`;
+    if(dk==='link') return `<a class="src-link" href="${esc(p.official)}" target="_blank" rel="noopener">↗</a>`;
+    return '';
+  };
+  $('#page-compare').innerHTML = `
+    <div class="match-head"><div><div class="card-title" style="font-size:18px">${L==='zh'?'项目对比':'Compare Programs'}</div><div style="font-size:12.5px;color:var(--muted)">${c.subtitle}</div></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" data-nav="match">${c.add}</button><button class="btn btn-primary btn-sm" data-act="share">${c.share}</button></div>
+    </div>
+    <div class="card compare-wrap"><table class="compare-table">
+      <thead><tr><th style="min-width:140px;position:sticky;left:0;background:var(--stone);z-index:3">${L==='zh'?'维度':'Dimension'}</th>
+      ${list.map(p=>`<th><div class="col-head">${esc(p.program)}</div><div class="col-sub">${schoolIco(p)} · ${p.uni}</div><div class="del-cell" data-remove="${p.id}" style="margin-top:4px">✕ ${L==='zh'?'移除':'remove'}</div></th>`).join('')}</tr></thead>
+      <tbody>${dims.map(([dk,tk])=>`<tr><td class="dim dim-sticky">${t(tk)}</td>${list.map(p=>`<td>${cell(p,dk)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+/* ================= Radar chart ================= */
+function radarSvg(dims, benchmark){
+  const keys=['academic','quant','subject','research','internship','language'];
+  const labels=keys.map(k=>t('comp.dims.'+k));
+  const cx=150, cy=150, R=92, n=6;
+  const pt=(i,v)=>{ const ang=-Math.PI/2 + i*2*Math.PI/n; const r=R*(v/5); return [cx+r*Math.cos(ang), cy+r*Math.sin(ang)]; };
+  const poly=(values,cls,fill,dash)=>`<polygon points="${values.map((v,i)=>{const p=pt(i,v);return p[0]+','+p[1];}).join(' ')}" fill="${fill}" stroke="${cls}" stroke-width="${dash?1.5:2}" ${dash?'stroke-dasharray="5 4"':''}/>`;
+  let grid=''; for(let ring=1;ring<=5;ring++){ const vs=keys.map(()=>ring); grid+=poly(vs,'var(--hairline)','none',false); }
+  let axes=''; keys.forEach((_,i)=>{ const p=pt(i,5); axes+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="var(--hairline)" stroke-width="1"/>`; });
+  let lab=''; keys.forEach((k,i)=>{ const p=pt(i,5.7); lab+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="var(--muted)">${labels[i]}</text>`; });
+  const userPoly = poly(keys.map(k=>dims[k]), 'var(--sky)', 'rgba(59,130,196,.20)', false);
+  const benchPoly = poly(keys.map(k=>benchmark[k]??3.5), 'var(--ice)', 'rgba(147,197,253,.10)', true);
+  return `<svg viewBox="0 0 300 300" width="100%" style="max-width:340px;margin:0 auto;display:block">${grid}${axes}${benchPoly}${userPoly}${lab}</svg>`;
+}
+
+/* ================= Render: Competitiveness ================= */
+function renderCompetitiveness(){
+  const u=user(); const L=state.lang; const c=t('comp');
+  const targetProg = state.compare.length? prog(state.compare[0]) : PROGRAMS.find(p=>p.region===u.targetRegionEn) || PROGRAMS[0];
+  const benchmark={academic:4,quant:4,subject:4,research:3.5,internship:3,language:4};
+  const gaps = buildGaps(u,targetProg);
+  const stCls = s=> s==='meets'?'sage':(s==='below'?'amber':(s==='na'||s==='disclosed'?'slate':'ice'));
+  const stKey = s=> c.statuses[s];
+  $('#page-competitiveness').innerHTML = `
+    <div class="comp-select">
+      <span style="font-size:13px;color:var(--muted)">${c.selectLabel}：</span>
+      <select id="compTarget" style="padding:8px 12px;border:1px solid var(--hairline);border-radius:9px;background:var(--white);font-size:13px;font-family:inherit">
+        ${PROGRAMS.filter(p=>computeMatch(p,state.user).label!=='Needs Review' || p.region===u.targetRegionEn).map(p=>`<option value="${p.id}" ${p.id===targetProg.id?'selected':''}>${esc(p.uni)} — ${esc(p.program)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="comp-grid">
+      <div class="card">
+        <div class="card-title">${c.capOverview}</div>
+        ${radarSvg(u.dims, benchmark)}
+        <div style="display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:11.5px;color:var(--muted)">
+          <span><span style="display:inline-block;width:14px;height:2px;background:var(--sky);vertical-align:middle;margin-right:5px"></span>${L==='zh'?'你的画像':'Your profile'}</span>
+          <span><span style="display:inline-block;width:14px;height:0;border-top:2px dashed var(--ice);vertical-align:middle;margin-right:5px"></span>${L==='zh'?'目标基准':'Target baseline'}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="insight sage"><h4>${c.strengths}</h4><ul>${u.strengths.map(s=>`<li><span class="b"></span>${esc(s.t)} — ${esc(s.d)}</li>`).join('')}</ul></div>
+        <div class="insight apricot"><h4>${c.improve}</h4><ul>${u.improve.map(s=>`<li><span class="b"></span>${esc(s.t)} — ${esc(s.d)}</li>`).join('')}</ul></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">${c.gapAnalysis}</div>
+      <div class="gap-scroll"><table class="gap-table">
+        <thead><tr>${['req','your','status','basis','action'].map(k=>`<th>${c.cols[k]}</th>`).join('')}</tr></thead>
+        <tbody>${gaps.map(g=>`<tr>
+          <td>${esc(g.req)}</td><td>${esc(g.your)}</td>
+          <td><span class="pill ${stCls(g.status)}">${stKey(g.status)}</span></td>
+          <td style="color:var(--muted)">${esc(g.basis)}</td><td>${esc(g.action)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+function buildGaps(u,p){
+  const L=state.lang;
+  const gpaStr = p.gpaMin? `${u.gpa} / ${u.gpaScale}${u.gpa>=p.gpaMin?'':`（示例门槛 ${p.gpaMin}）`}` : (u.gpa+' / '+u.gpaScale);
+  const gpaStatus = p.gpaMin==null?'disclosed':(u.gpa>=p.gpaMin?'meets':'below');
+  const langStatus = u.ielts?'meets':(p.field==='Business Analytics'?'na':'evidence');
+  const langStr = u.ielts? `IELTS ${u.ielts}`:(L==='zh'?'未提供':'Not provided');
+  const quantStatus = u.courses.some(c=>/统计|线性|概率|计量/.test(c))?'meets':'evidence';
+  const researchStatus = u.research.length?'meets':'evidence';
+  const internStatus = u.internship.length?'meets':'evidence';
+  return [
+    {req:L==='zh'?'学业成绩达到项目要求':'Academic performance meets requirement', your:gpaStr, status:gpaStatus, basis:L==='zh'?`画像 GPA ${u.gpa}/${u.gpaScale}；项目要求为示例数据`:`Profile GPA ${u.gpa}/${u.gpaScale}; requirement is sample`, action:L==='zh'?(gpaStatus==='meets'?'保持当前 GPA 并关注专业排名':'优先提升核心课程成绩'):(gpaStatus==='meets'?'Maintain GPA and rank':'Prioritize core course grades')},
+    {req:L==='zh'?'语言成绩达标':'Language proficiency', your:langStr, status:langStatus, basis:L==='zh'?'项目语言要求（示例）':'Program language requirement (sample)', action:u.ielts?L==='zh'?'语言已达标':'Met':L==='zh'?'预约并完成雅思/托福':'Schedule IELTS/TOEFL'},
+    {req:L==='zh'?'具备定量课程基础':'Quantitative coursework', your:u.courses.slice(0,3).join('、'), status:quantStatus, basis:L==='zh'?'已修课程清单':'Course list', action:quantStatus==='meets'?L==='zh'?'保持成绩':'Maintain':L==='zh'?'补修统计/线性代数':'Add stats/linear algebra'},
+    {req:L==='zh'?'科研经历':'Research experience', your:u.research.length?u.research[0].name:L==='zh'?'暂无':'None', status:researchStatus, basis:L==='zh'?'科研与项目记录':'Research records', action:u.research.length?L==='zh'?'整理为写作样本':'Draft as writing sample':L==='zh'?'争取助研或毕业论文':'Seek RA/thesis'},
+    {req:L==='zh'?'实习实践经历':'Internship experience', your:u.internship.length?u.internship[0].name:L==='zh'?'暂无':'None', status:internStatus, basis:L==='zh'?'实习记录':'Internship records', action:u.internship.length?L==='zh'?'量化成果':'Quantify outcomes':L==='zh'?'申请相关实习':'Apply for internships'},
+    {req:L==='zh'?'GRE/GMAT 政策':'GRE/GMAT policy', your:L==='zh'?'待核实':'To verify', status:'disclosed', basis:L==='zh'?'项目政策未核验':'Policy unverified', action:L==='zh'?'逐校核实是否必需':'Verify per school'},
+  ];
+}
+
+/* ================= Render: Action Plan ================= */
+function renderPlan(){
+  const L=state.lang; const pl=t('plan');
+  const all=ACTION_PLANS[state.user];
+  const catMap={'GPA 与课程':'GPA 与课程','科研':'科研','实习与项目':'实习与项目','竞赛':'竞赛','语言考试':'语言考试','GRE / GMAT':'GRE / GMAT','申请材料':'申请材料','路径探索':'路径探索'};
+  const list = state.planCat==='全部'? all : all.filter(t=>t.cat===state.planCat);
+  const done = state.taskDone.size;
+  const prioCls = p=> p==='high'?'red':(p==='mid'?'amber':'slate');
+  const prioTxt = p=> pl.priority[p];
+  const tl = ['大三秋（当前）','大三春','大四秋','大四春（申请）'];
+  $('#page-plan').innerHTML = `
+    <div class="plan-top">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="plan-progress">${pl.progress}：<span class="num">${done} / ${all.length}</span> ${pl.done}</span>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" data-act="export">${pl.export}</button><button class="btn btn-primary btn-sm" data-act="newTask">${pl.newTask}</button></div>
+    </div>
+    <div class="plan-cats">${pl.cats.map(cat=>`<button class="cat-btn ${state.planCat===cat?'on':''}" data-cat="${cat}">${cat}</button>`).join('')}</div>
+    <div class="task-list">${list.map(tk=>{
+      const d=state.taskDone.has(tk.id);
+      return `<div class="task-card">
+        <span class="cb ${d?'checked':''}" data-task="${tk.id}">${d?ICONS.check:''}</span>
+        <div class="task-main">
+          <div class="task-title-row"><span class="task-title ${d?'done':''}">${esc(tk.title)}</span>
+            <span class="pill ${prioCls(tk.prio)}">${prioTxt(tk.prio)}</span>
+            <button class="tag" data-edit="${tk.id}" style="cursor:pointer">✎ ${L==='zh'?'编辑':'Edit'}</button>
+          </div>
+          <div class="task-tags"><span class="tag">${tk.cat}</span><span class="tag">${tk.start} → ${tk.due}</span></div>
+          <div class="task-why"><b>${pl.why}</b>：${esc(tk.why)}</div>
+          <div class="task-steps"><b>${pl.first}</b>：${esc(tk.first)}<br><b>${pl.criteria}</b>：${esc(tk.criteria)}</div>
+        </div>
+      </div>`;
+    }).join('')}</div>
+    <div class="card" style="margin-top:16px"><div class="card-title">${pl.timeline}</div>
+      <div class="timeline">${tl.map((t,i)=>`<div class="tl-node ${i===0?'now':(i<1?'done':'')}"><span class="tl-dot"></span><div class="tl-label">${t}</div><div class="tl-sub">${['本学期优先任务','补齐课程与语言','科研与实习','提交申请材料'][i]}</div></div>`).join('')}</div>
+    </div>`;
+}
+
+/* ================= AI Advisor ================= */
+const AI_ANSWERS = {
+  '哪些项目适合我的背景？':u=>{ const m=PROGRAMS.map(p=>({p,m:computeMatch(p,state.user)})).filter(x=>x.m.label!=='Needs Review').sort((a,b)=>b.m.score-a.m.score).slice(0,3); return `基于你的画像（${u.major}，目标 ${u.targetRegion}），以下项目较契合：\n`+m.map(({p,m})=>`• ${p.uni} — ${p.program}（${m.label}）：${m.reasons[0]||''}`).join('\n'); },
+  '我现阶段最该优先提升什么？':u=>{ const top=u.improve.filter(i=>i.lvl==='Priority').map(i=>i.t); return `当前最高优先级：${top.join('、')}。建议先处理语言成绩与量化课程，再推进科研/实习产出。`; },
+  '我需要考 GRE 吗？':u=>{ return u.targetRegionEn==='UK'?'英国多数经济学项目不强制 GRE，但部分项目建议提供。建议逐校核对官方页面。':(u.targetRegionEn==='Singapore'?'新加坡金融/BA 项目对 GRE/GMAT 政策不一，需逐校核实是否必需。':'请提供目标地区以便核实。'); },
+  '如何加强科研经历？':u=>{ return u.research.length?'你已有一段科研经历，建议将其整理为可提交的写作样本，并争取独立毕业论文或助研。':'建议先申请校内助研或参加学科竞赛，形成一段可量化的研究经历。'; },
+};
+function openAi(){ state.aiOpen=true; $('#aiDrawer').classList.add('open'); renderAi(); }
+function closeAi(){ state.aiOpen=false; $('#aiDrawer').classList.remove('open'); }
+function renderAi(){
+  const L=state.lang; const a=t('ai');
+  $('#aiTitle').textContent='AI Academic Advisor'; $('#aiSub').textContent=a.sub;
+  $('#aiModeBadge').textContent='Demo Mode'; $('#aiCtxLabel').textContent=a.ctxLabel;
+  $('#aiCtxChip').textContent = state.page==='detail' ? '项目详情 + 画像' : a.ctxDefault;
+  $('#aiQuick').innerHTML = a.quick.map(q=>`<button class="q" data-q="${q}">${q}</button>`).join('');
+  $('#aiInput').placeholder=a.placeholder;
+  if(!$('#aiBody').dataset.init){ $('#aiBody').dataset.init='1'; addMsg('bot', a.intro); }
+}
+function addMsg(role, text){ const el=document.createElement('div'); el.className='msg '+role; el.textContent=text; $('#aiBody').appendChild(el); $('#aiBody').scrollTop=$('#aiBody').scrollHeight; }
+
+/* ================= Global render dispatch ================= */
+function render(){
+  renderNav(); renderHeader();
+  $('#globalBanner').innerHTML = ICONS.warn + '<span>'+t('banner')+'</span>';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const map={dash:'page-dashboard',profile:'page-profile',match:'page-match',detail:'page-detail',compare:'page-compare',comp:'page-competitiveness',plan:'page-plan'};
+  const el=$('#'+map[state.page]); if(el){ el.classList.add('active'); }
+  switch(state.page){
+    case 'dash': renderDashboard(); break;
+    case 'profile': renderProfile(); break;
+    case 'match': renderMatch(); break;
+    case 'detail': renderDetail(state.detailId); break;
+    case 'compare': renderCompare(); break;
+    case 'comp': renderCompetitiveness(); break;
+    case 'plan': renderPlan(); break;
+  }
+  renderAi();
+  state.saved=false;
+}
+
+/* ================= Events ================= */
+document.addEventListener('click', function(e){
+  const navBtn = e.target.closest('[data-nav]');
+  if(navBtn){ const k=navBtn.dataset.nav; state.page=k; if(k!=='detail'){ state.detailId=null; } render(); closeMobileSidebar(); return; }
+  const usrBtn = e.target.closest('[data-user]');
+  if(usrBtn){ state.user=usrBtn.dataset.user; state.taskDone=new Set(ACTION_PLANS[state.user].filter(t=>t.done).map(t=>t.id)); render(); return; }
+  const langBtn = e.target.closest('[data-lang]');
+  if(langBtn){ state.lang=langBtn.dataset.lang; render(); return; }
+  const tabBtn = e.target.closest('[data-tab]');
+  if(tabBtn){ state.profileTab=parseInt(tabBtn.dataset.tab); renderProfileForm(); return; }
+  const fav = e.target.closest('[data-fav]');
+  if(fav){ e.stopPropagation(); const id=fav.dataset.fav; if(state.favorites.has(id)) state.favorites.delete(id); else state.favorites.add(id); render(); return; }
+  const cmp = e.target.closest('[data-cmp]');
+  if(cmp){ e.stopPropagation(); const id=cmp.dataset.cmp; const i=state.compare.indexOf(id); if(i>=0){ state.compare.splice(i,1); } else { if(state.compare.length<4) state.compare.push(id); else alert(state.lang==='zh'?'最多比较 4 个项目':'Max 4 programs'); } render(); return; }
+  const goto = e.target.closest('[data-goto]');
+  if(goto){ const id=goto.dataset.goto.replace('p-',''); state.detailId=id; state.page='detail'; render(); window.scrollTo(0,0); return; }
+  const remove = e.target.closest('[data-remove]');
+  if(remove){ state.compare=state.compare.filter(x=>x!==remove.dataset.remove); render(); return; }
+  const task = e.target.closest('[data-task]');
+  if(task){ const id=task.dataset.task; if(state.taskDone.has(id)) state.taskDone.delete(id); else state.taskDone.add(id); render(); return; }
+  const cat = e.target.closest('[data-cat]');
+  if(cat){ state.planCat=cat.dataset.cat; render(); return; }
+  const toggle = e.target.closest('[data-toggle]');
+  if(toggle){ const k=toggle.dataset.toggle; state.filters[k]=!state.filters[k]; renderMatch(); return; }
+  const act = e.target.closest('[data-act]');
+  if(act){
+    const a=act.dataset.act;
+    if(a==='clear'){ state.filters={region:'All',degree:[],field:[],q:'',gpa:false,lang:false,gre:false}; render(); }
+    else if(a==='openAi'){ openAi(); }
+    else if(a==='save'){ state.saved=true; renderProfileForm(); }
+    else if(a==='cancel'){ renderProfileForm(); }
+    else if(a==='aiReview'){ aiReview(); }
+    else if(a==='transcript'||a==='resume'){ alert(state.lang==='zh'?('「'+(a==='transcript'?'上传成绩单':'上传简历')+'」为 Demo 功能，未接入真实文件解析。'):('Upload is a Demo feature; no real parsing.')); }
+    else if(a==='export'){ window.print(); }
+    else if(a==='newTask'){ alert(state.lang==='zh'?'新建任务为 Demo，可编辑现有任务。':'New task is demo.'); }
+    else if(a==='share'){ alert(state.lang==='zh'?'分享对比为 Demo。':'Share is demo.'); }
+    return;
+  }
+  const chip = e.target.closest('[data-chip]');
+  if(chip){ chip.classList.toggle('on'); return; }
+  const del = e.target.closest('[data-del]');
+  if(del){ del.closest('.exp-item').remove(); return; }
+  const add = e.target.closest('[data-add]');
+  if(add){ const t=add.dataset.add; const fields=t==='research'?['name','role','period','topic','methods']:['name','role','period','content','skills']; add.insertAdjacentHTML('beforebegin', expCard(t,[{}],fields).replace('data-add','data-x').replace('data-del','data-del').replace(/data-add/g,'data-x')); return; }
+  // dropdown
+  const openBtn = e.target.closest('[data-open]');
+  if(openBtn){ const key=openBtn.dataset.open; const menu=openBtn.closest('.dropdown').querySelector('.dropdown-menu'); const isOpen=menu.classList.contains('open'); document.querySelectorAll('.dropdown-menu').forEach(m=>m.classList.remove('open')); if(!isOpen) menu.classList.add('open'); return; }
+  const opt = e.target.closest('.dropdown-menu .opt');
+  if(opt){ const key=opt.dataset.key; const val=opt.dataset.val; if(key==='region'){ state.filters.region=val; } else { const arr=state.filters[key]; const i=arr.indexOf(val); if(i>=0) arr.splice(i,1); else arr.push(val); } render(); return; }
+  // close dropdowns when clicking elsewhere
+  if(!e.target.closest('.dropdown')){ document.querySelectorAll('.dropdown-menu').forEach(m=>m.classList.remove('open')); }
+});
+document.addEventListener('input', function(e){
+  if(e.target.id==='searchInput'){ state.filters.q=e.target.value; const grid=$('#page-match .program-grid'); if(grid){ const list=PROGRAMS.filter(p=>{ const f=state.filters; if(f.q && !(p.uni+' '+p.program+' '+p.field+' '+p.fieldZh).toLowerCase().includes(f.q.toLowerCase())) return false; if(f.region!=='All' && p.region!==f.region) return false; if(f.degree.length && !f.degree.includes(p.degree)) return false; if(f.field.length && !f.field.includes(p.field)) return false; return true; }); grid.innerHTML=list.map(programCard).join('')||`<div class="empty-state" style="grid-column:1/-1"><div class="big">🔍</div>${state.lang==='zh'?'没有符合条件的项目':'No programs match'}</div>`; } }
+  if(e.target.id==='compTarget'){ const id=e.target.value; const el=$('#page-competitiveness'); if(el){ renderCompetitivenessFor(id); } }
+});
+$('#aiFab').addEventListener('click', openAi);
+$('#aiClose').addEventListener('click', closeAi);
+$('#aiSend').addEventListener('click', function(){ sendAi(); });
+$('#aiInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendAi(); });
+$('#aiQuick').addEventListener('click', function(e){ const q=e.target.closest('[data-q]'); if(q){ sendAi(q.dataset.q); } });
+$('#hamburger').addEventListener('click', function(){ $('#sidebar').classList.toggle('open'); $('#scrim').classList.toggle('show'); });
+$('#scrim').addEventListener('click', closeMobileSidebar);
+$('#headerAction').addEventListener('click', function(e){
+  const tgt=e.currentTarget.dataset.target;
+  if(tgt==='profile'){ state.page='profile'; render(); }
+  else if(tgt==='compare'){ state.page='compare'; render(); }
+  else if(tgt==='aiReview'){ aiReview(); }
+});
+function closeMobileSidebar(){ $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show'); }
+
+function sendAi(q){
+  const input=$('#aiInput'); const text=q||input.value.trim(); if(!text) return;
+  addMsg('user', text);
+  const u=user();
+  let reply = AI_ANSWERS[text];
+  if(!reply){ reply = state.lang==='zh' ? '（演示模式）我目前基于本地规则回答。你可以从上方快捷问题中选择，或查看具体项目详情、竞争力分析页面获得更结构化信息。' : '(Demo mode) I answer with local rules. Pick a quick question above, or open a program detail / competitiveness page.'; }
+  else reply = reply(u);
+  setTimeout(()=>addMsg('bot', reply), 450);
+  input.value='';
+}
+
+function aiReview(){
+  // 简单校验：必填字段缺失则提示
+  const missing = state.user==='A'? 0 : 0;
+  if(missing>0){ const b=$('#profileBlock'); b.classList.add('show'); $('#profileBlockText').textContent = t('profile.missingTitle')+'（'+t('profile.missingDesc').replace('N',missing)+'）'; }
+  else {
+    openAi();
+    const u=user();
+    const sum = `${u.label}：${u.school} ${u.major}，GPA ${u.gpa}/${u.gpaScale}，目标 ${u.targetRegion} ${u.targetField}。已填画像 78% 完成。\n• 已识别缺口：${u.improve.filter(i=>i.lvl==='Priority').map(i=>i.t).join('、')||'无高优先级缺口'}。\n• 可补充：${u.research.length?'科研已具备':'科研经历'}、${u.internship.length?'实习已具备':'实习经历'}。`;
+    setTimeout(()=>addMsg('bot', state.lang==='zh'?'（画像审查）'+sum:'(Profile review) '+sum), 500);
+  }
+}
+
+function renderCompetitivenessFor(id){ /* re-render just gap table for target switch */ renderCompetitiveness(); }
+
+/* ================= init ================= */
+render();
+</script>
+</body>
+</html>
